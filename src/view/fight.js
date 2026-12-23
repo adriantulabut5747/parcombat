@@ -1,0 +1,103 @@
+// One fight on screen: the stage, two bodies, the eye, and everything that flies when they meet.
+import * as THREE from 'three';
+import { FighterView, loadFighter } from '../render/fighter.js';
+import { CH, clamp, lerp } from '../anim/rig.js';
+import { sample } from '../anim/keys.js';
+import { ACT as A, PH, HK } from '../sim/sim.js';
+import { Actor } from './actor.js';
+import { Camera } from './camera.js';
+import { Stage } from './stage.js';
+import { Particles, Trail, Rope, C } from './fx.js';
+import { Props } from './props.js';
+export const BASE = { url: '', v: '' };
+const STEEL = [1, 0.80, 0.48], AIRC = [1, 0.94, 0.84];
+
+export class FightView {
+  constructor(gfx, sound) { this.g = gfx; this.snd = sound ?? (() => {}); this.L = gfx.L; this.cam = new Camera(); this.fx = new Particles(this.L); this.trails = [new Trail(), new Trail()]; this.V = []; this.A = []; this.flash = [0, 0]; this.dim = 0; this.bars = 0; this.zoom = 0; this.black = 0; this.q = gfx.q; this.ev = []; this.t = 0; this.shotSide = 1; this.kills = 0; }
+  sound(n, o) { this.snd(n, o ?? {}); }
+
+  async load(chars, alts, stageId, onprog) {
+    this.dispose(); const p = [0, 0, 0, 0]; const up = (i) => (x) => { p[i] = x; onprog?.((p[0] + p[1] + p[2] * 1.4 + p[3] * 0.4) / 3.8); }; const tex = this.g.q.tex; loadFighter.base = BASE.url; loadFighter.v = BASE.v; Stage.v = BASE.v;
+    const st = new Stage(stageId, this.L, this.g); const [a, b] = await Promise.all([loadFighter(chars[0].art ?? chars[0].id, Math.min(2048, tex), up(0)), loadFighter(chars[1].art ?? chars[1].id, Math.min(2048, tex), up(1)), st.load(BASE.url, up(2), tex), this.fx.u.uAtlas.value ? 1 : this.fx.load(BASE.url).then(() => up(3)(1)), Props.load(BASE.url, tex)]);
+    this.chars = chars; this.stage = st; const S = this.g.scene; S.add(st.root); this.V = [a, b].map((d, i) => new FighterView(d, this.L, { size: chars[i].size ?? 1, alt: alts[i] ?? 0 })); this.A = this.V.map((v, i) => new Actor(chars[i], v, i)); for (const v of this.V) S.add(v.mesh); for (const t of this.trails) S.add(t.mesh); S.add(this.fx.mesh); this.ropes = this.V.map((v, i) => { const r = chars[i].rope ?? {}; const q = new Rope(this.L, r.n ?? 16, r.r ?? 0.013, r.kind ?? 0, r.col); S.add(q.mesh); return q; });
+    this.props = new Props(this, S); const G = st.def.grade ?? {}; const F = this.g.post.final.uniforms; F.bloom.value = G.bloom ?? 0.85; F.sat_.value = G.sat ?? 1.06; F.con.value = G.con ?? 0.22; F.lift.value.set(...(G.lift ?? [0, 0, 0])); F.gain.value.set(...(G.gain ?? [1, 1, 1])); this.sat = F.sat_.value; for (const v of this.V) v.u.uWet.value = (st.def.wet ?? 0) * 0.45; this.ready = true; this.warm();
+  }
+  // compile everything once so the first blow does not stutter
+  warm() { const s = this.g.scene; for (const t of this.trails) t.mesh.visible = true; this.fx.g.instanceCount = 1; try { this.g.r.compile(s, this.g.cam); } catch { /* draws anyway */ } }
+  dispose() { if (!this.stage) return; const S = this.g.scene; S.remove(this.stage.root, this.fx.mesh); for (const v of this.V) { S.remove(v.mesh); v.dispose(); } for (const t of this.trails) { S.remove(t.mesh); t.clear(); } for (const r of this.ropes) S.remove(r.mesh); this.props.dispose(); this.stage.dispose(); this.stage = null; this.fx.p.length = 0; this.ready = false; }
+  attach(sim) { this.sim = sim; for (const a of this.A) a.reset(); this.cam.reset(); this.fx.p.length = 0; for (const t of this.trails) t.clear(); this.dim = 0; this.bars = 0; this.shot = null; this.hits = 0; }
+
+  // ends of the blade (or limb) in the world
+  seg(i, at, p) {
+    const v = this.V[i], rig = v.rig; const W = (q) => v.toWorld(q); if (at === 'tip') { const t = [p[CH.x], p[CH.x + 1] + p[CH.y], p[CH.x + 2]]; const h = rig.P[rig.ix[this.chars[i].rope?.from ?? 'handL']]; return [W(h.map((q, k) => q + (t[k] - q) * 0.62)), W(t)]; }
+    if (at.startsWith('wpn')) { const k = at[3]; const w = v.data.head.meta.wpn?.[at.length > 4 ? at.slice(3) : k]; if (!w) return null; const T = rig.arm[k].T, X = rig.arm[k].X; const o = (y) => W(rig.point('wpn' + k, [T[0] * y + X[0] * w.x, T[1] * y + X[1] * w.x, T[2] * y + X[2] * w.x])); return [o(w.y0 + (w.y1 - w.y0) * (w.tr ?? 0.25)), o(w.y1)]; }
+    const k = at[at.length - 1]; if (at.startsWith('foot') || at.startsWith('shin')) { const f = rig.point('foot' + k, [0.12, -0.04, 0]); return [W(rig.point('shin' + k, [0, -0.12, 0])), W(f)]; } if (at.startsWith('hand') || at.startsWith('fore')) { return [W(rig.point('fore' + k, [0, 0, 0])), W(rig.point('wpn' + k, [0.06, 0, 0]))]; } return [W(rig.point('chest')), W(rig.point('head', [0.1, 0.25, 0]))];
+  }
+
+  update(dt, frac = 0) { // dt in steps of 1/60
+    const { sim, V, stage, fx } = this; const S = sim.S; this.t += dt; const slow = S.slowN > 1 ? 1 / S.slowN : 1; const live = S.freeze > 0 ? 0.0 : slow; const bd = dt * (S.freeze > 0 ? 0.12 : slow);
+    this.fx.scale = this.g.q.parts; const evs = sim.ev.splice(0); for (const e of evs) this.event(e);
+    const order = S.p[0].act === A.THROW || S.p[0].act === A.CINE ? [1, 0] : [0, 1]; const poses = [];
+    for (const i of order) {
+      const f = S.p[i], o = S.p[1 - i]; const a = this.A[i], v = V[i]; const p = a.update(f, o, sim, live ? frac * live : 0, live ? dt * live : 0); poses[i] = p;
+      const vis = !(f.hid > 0) || (S.ph !== PH.FIGHT && S.ph !== PH.KO); v.mesh.visible = vis; const g = {}; if (f.act === A.THROW || f.act === A.CINE) { const m = this.chars[i].moves[f.mv]; const h = m.hold ?? {}; const T = V[1 - i]; g.grabL = v.toLocal(T.world(...(h.L ?? ['chest', [0.12, 0.06, 0.06]]))); g.grabR = v.toLocal(T.world(...(h.R ?? ['armL', [0, -0.08, 0]]))); }
+      v.wind[0] = 0.5 * stage.shared.uWind.value * v.side; v.update(p, bd, g, 0); if (this.chars[i].live) this.chars[i].live(this, i, f, p, bd);
+      this.flash[i] = Math.max(0, this.flash[i] - (S.freeze > 0 ? 0.06 : 0.09) * dt); const u = v.u; u.uHit.value = this.flash[i]; u.uFury.value = lerp(u.uFury.value, f.fury && f.hp > 0 && S.ph === PH.FIGHT ? 1 : 0, 0.05 * dt); u.uInk.value = lerp(u.uInk.value, f.ink > 0 ? 1 : 0, 0.06 * dt);
+      if (f.fury && f.hp > 0 && S.ph === PH.FIGHT && Math.random() < 0.35 * dt) fx.add({ c: C.SPARK, x: f.x + (Math.random() - 0.5) * 0.6, y: f.y + 0.2 + Math.random() * 1.2, z: f.z + (Math.random() - 0.3) * 0.4, vy: 0.012 + Math.random() * 0.012, d: 0.01, s: 0.014, st: 0.9, col: this.chars[i].glow ?? [1, 0.62, 0.2], glow: 1, l: 36 });
+      // blade or limb in flight
+      const T = this.trails[i]; let on = 0, sg = null; if (f.act === A.ATK || f.act === A.GETUP) { const m = f.act === A.ATK ? this.chars[i].moves[f.mv] : (f.gk === 3 || f.gk === 4) ? this.chars[i].get[f.gk] : null; if (m?.hits) for (const h of m.hits) { const lead = h.wpn || h.at[0] === 'tip' ? 6 : 4; if (f.t >= h.i - lead && f.t <= h.i + h.a + 2) { on = (h.wpn ? 1 : h.at[0] === 'tip' ? 0.8 : 0.42) * Math.min(1, (f.t - h.i + lead + 1) / lead); sg = this.seg(i, h.at[0], p); } } } else if (f.act === A.CINE) { sg = this.seg(i, this.chars[i].moves[f.mv].hits[0].at[0], p); on = 0.7; }
+      if (sg && vis) { T.u.k.value = 1; const c = this.chars[i].glow ?? [0.7, 0.85, 1]; T.u.col.value.setRGB(c[0], c[1], c[2]); T.push(sg[0], sg[1], on, live ? dt * live : 0.0); } else if (T.h.length) T.push(null, null, 0, dt); 
+      // chain, line or rope
+      const R = this.ropes[i]; const show = p[CH.x + 3]; const rp = this.chars[i].rope; if (show > 0.02 && vis) { const t = v.toWorld([p[CH.x], p[CH.x + 1] + p[CH.y], p[CH.x + 2]]); const h = v.world(rp?.from ?? 'handL', rp?.off ?? [0, 0, 0]); if (!R.mesh.visible) R.first = true; const tip = h.map((q, k) => q + (t[k] - q) * Math.min(1, show)); R.set(h, tip, rp?.slack ?? 1.04, dt * (live || 0.1)); R.mesh.visible = true; } else { R.mesh.visible = false; }
+      // steps
+      if (a.stepped && f.y < 0.02 && vis && S.ph !== PH.MATCH) { const q = a.stepAt ?? [f.x, f.z, 0]; this.step(q[0], q[1], q[2] > 0.045 ? 1 : 0.5, i); }
+      for (let k = 0; k < 2; k++) { const ft = v.world(k ? 'footL' : 'footR', [0.04, -0.06, 0]); const q = stage.shared.uFoot.value[i * 2 + k]; q.set(ft[0], ft[2], 0.13 + clamp(ft[1], 0, 1) * 0.3, vis ? clamp(1 - ft[1] * 1.6, 0, 1) * 0.9 : 0); }
+    }
+    this.props.update(dt * (S.freeze > 0 ? 0.1 : slow), S); fx.step(dt * (S.freeze > 0 ? 0.35 : slow), 0.01 * stage.shared.uWind.value); stage.update(dt, sim, this); this.camera(dt, S);
+  }
+  step(x, z, k, i) { const st = this.stage.def; this.sound('step', { x, v: k * 0.5 * (this.chars[i].style.weight ?? 1), k: st.step }); if (st.wet) this.fx.splash(x, z + 0.05, 0.25 * k); else if (k > 0.8) this.fx.dust(x, z, 0, 0.4, st.dust); }
+
+  camera(dt, S) {
+    const [a, b] = S.p; let shot = null; const F = this.g.post.final.uniforms; let bars = 0, dim = 0, tight = 1; const asp = this.g.aspect || 2;
+    const face = (i, id, d, h, ty, yaw, fov = 26) => { const f = S.p[i]; const sd = f.side; return { id, eye: [f.x + sd * Math.cos(yaw) * d, h, f.z + Math.sin(yaw) * d], at: [f.x + sd * 0.05, ty, f.z], fov }; };
+    if (S.ph === PH.INTRO) { const n = sim_len(this.sim) / 2; const i = S.pt < n ? 0 : 1; const t = (S.pt - i * n) / n; const e = 1 - (1 - t) * (1 - t); bars = 0.09; const h = this.chars[i].hgt ?? 1; shot = t < 0.42 ? { ...face(i, 'i' + i, 2.6 - e * 0.5, 0.45 + e * 0.35, 0.72 + e * 0.12, 0.95 - e * 0.25, 30) } : { ...face(i, 'j' + i, 2.35 - e * 0.35, 1.05 * h + 0.1, 1.08 * h, 0.55 + e * 0.35, 27) }; }
+    else if (S.p.some((f) => f.act === A.CINE)) { const i = a.act === A.CINE ? 0 : 1; const f = S.p[i]; const m = this.chars[i].moves[f.mv]; bars = 0.10; dim = 0.62; if (m.cine.cam) shot = { id: 'c' + i, ...this.cam.keyed(m.cine.cam, f.t, [f.e0, f.e1], f.side) }; }
+    else if (S.p.some((f) => f.act === A.THROW)) { tight = 0.80; }
+    else if (S.ph === PH.KO || S.ph === PH.OVER || S.ph === PH.MATCH) { const w = S.p.findIndex((f) => f.act === A.WIN); if (w >= 0) { const f = S.p[w]; const t = clamp(f.t / 170, 0, 1); const e = 1 - (1 - t) ** 3; const h = this.chars[w].hgt ?? 1; shot = face(w, 'w', 3.5 - e * 1.15, 0.72 + e * 0.35, 0.86 * h + e * 0.14, 1.15 - e * 0.35, 28); bars = S.p[w].wins >= this.sim.env.rounds ? 0.07 : 0.0; } else if (S.slowN > 1 || S.pt < 26) tight = 0.72; else tight = 0.9; }
+    else if (a.act === A.IDLE && a.fin && a.t < 5) tight = 1;
+    this.bars += (bars - this.bars) * Math.min(1, 0.12 * dt); this.dim += (dim - this.dim) * Math.min(1, 0.10 * dt); this.stage.shared.uDim.value = 1 - this.dim; F.bars.value = this.bars > 0.002 ? this.bars : 0; F.hit.value = Math.max(0, F.hit.value - 0.10 * dt); F.flash.value = Math.max(0, F.flash.value - 0.05 * dt); F.dark.value = this.black; F.time.value = this.t / 60;
+    this.tight = lerp(this.tight ?? 1, tight, Math.min(1, 0.10 * dt)); this.cam.update(dt, a, b, { aspect: asp, shot, tight: this.tight, half: this.sim.half }); this.cam.apply(this.g.cam, asp); this.L.uEye.value.copy(this.g.cam.position);
+  }
+  project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.g.cam); return [v.x * 0.5 + 0.5, v.y * 0.5 + 0.5]; }
+
+  event(e) {
+    const { fx, cam, V, chars, stage } = this; const F = this.g.post.final.uniforms; const st = stage.def; const nm = (i) => chars[i];
+    switch (e.k) {
+      case 'hit': {
+        const w = e.who, d = e.d, S = this.sim.S; const dir = e.nx ?? S.p[w].side; const pow = e.pow; this.flash[d] = pow >= 3 ? 0.42 : 0.26; this.A[d].kick((e.dir ?? 1) * 1, e.lv ?? 1, pow); if (e.wpn) fx.sparks(e.x - dir * 0.06, e.y, e.z + 0.12, dir, pow, chars[w].spark ?? STEEL); if (!e.wpn || pow >= 3) fx.blow(e.x - dir * 0.04, e.y, e.z + 0.14, dir, pow, AIRC);
+        cam.kick(pow, dir); if (pow >= 3 || e.ctr) { F.hit.value = pow >= 4 ? 1 : 0.55; const q = this.project(e.x, e.y, e.z); F.hitP.value.set(q[0], q[1]); } if (e.ko || e.cine && pow >= 5) { F.flash.value = 0.55; } if (e.ctr) fx.add({ c: C.RING, x: e.x, y: e.y, z: e.z + 0.15, s: 0.15, gs: 0.09, col: [1, 0.45, 0.15], a: 0.9, l: 14, glow: 1, fi: 0 });
+        if (st.wet && pow >= 2) for (let i = 0; i < 8 * pow; i++) { const a = Math.random() * 6.3; fx.add({ c: C.DROP, x: e.x, y: e.y, z: e.z + 0.1, vx: Math.cos(a) * 0.03 + dir * 0.02, vy: Math.sin(a) * 0.03 + 0.02, vz: 0.01, g: 0.003, s: 0.008 + Math.random() * 0.012, st: 1, col: [1.3, 1.5, 1.8], a: 0.7, l: 20 }); } if (nm(d).shed) nm(d).shed(fx, e, dir); this.sound('hit', { x: e.x, pow, w: e.wpn, lv: e.lv, ctr: e.ctr, ko: e.ko, by: chars[w].id, on: chars[d].id, thr: e.thr }); if (!e.ko) this.sound('hurt', { x: e.x, id: chars[d].id, pow }); break; }
+      case 'block': { const dir = this.sim.S.p[e.who].side; fx.sparks(e.x - dir * 0.18, e.y, e.z + 0.14, -dir, e.wpn ? 1.4 : 0.6, e.wpn ? [0.8, 0.9, 1] : [0.9, 0.85, 0.75]); this.A[e.d].shake = 1; cam.kick(e.pow * 0.45, dir); this.sound('block', { x: e.x, pow: e.pow, w: e.wpn }); break; }
+      case 'armor': fx.blow(e.x, e.y, e.z + 0.15, 1, 2, [1, 0.8, 0.45]); this.flash[e.who] = 0.4; cam.kick(1.5); this.sound('block', { x: e.x, pow: 3 }); break;
+      case 'land': { const k = e.hard; fx.dust(e.x, e.z, 0, 0.8 + k * 0.7, st.dust ?? [0.5, 0.52, 0.56]); if (st.wet) fx.splash(e.x, e.z, 0.9 + k * 0.7); if (k >= 1) cam.kick(1 + k, 1); if (k >= 2) { fx.add({ c: C.CRACK, x: e.x, y: 0.013, z: e.z, s: 0.75, col: [0.03, 0.03, 0.035], a: 0.85, l: 320, m: 2, rot: Math.random() * 6, fi: 0.004 }); fx.chips(e.x, 0.1, e.z, 0, 12, st.chip ?? [0.45, 0.46, 0.5], 0.03, 0.08); } this.sound('land', { x: e.x, v: 0.6 + k * 0.3, k: st.step }); break; }
+      case 'splat': cam.kick(4, e.dir); fx.dust(e.x - e.dir * 0.25, e.z, e.dir, 1.2, st.dust, 1.0); fx.chips(e.x - e.dir * 0.2, e.y, e.z, -e.dir, 14, st.chip ?? [0.45, 0.46, 0.5], 0.03); this.flash[e.who] = 0.4; this.sound('wall', { x: e.x, k: st.wall }); break;
+      case 'grab': this.sound('grab', { x: this.sim.S.p[e.who].x }); break; case 'break': fx.blow(e.x, 1.1, e.z + 0.1, 1, 2, [0.8, 0.9, 1]); cam.kick(1.5); this.sound('break', { x: e.x }); break;
+      case 'dash': case 'step': { const f = this.sim.S.p[e.who]; fx.dust(f.x, f.z, e.b ? -f.side : f.side, 0.6, st.dust); if (st.wet) fx.splash(f.x, f.z, 0.5); this.sound('dash', { x: f.x, k: st.step }); break; }
+      case 'start': { const m = chars[e.who].moves[e.m]; const h = m.hits?.[0]; if (h) this.sound('swing', { x: this.sim.S.p[e.who].x, id: chars[e.who].id, w: h.wpn, pow: h.pow, at: Math.max(0, h.i - 5) / 60, tip: h.at[0] === 'tip' }); if (h && h.pow >= 2 || m.sk || m.thr) this.sound('shout', { x: this.sim.S.p[e.who].x, id: chars[e.who].id, pow: h?.pow ?? 2, at: Math.max(0, (h?.i ?? 10) - 7) / 60, sk: m.sk }); break; }
+      case 'fury': { const f = this.sim.S.p[e.who]; const g = chars[e.who].glow ?? [1, 0.6, 0.2]; fx.add({ c: C.RING, x: f.x, y: 0.9, z: f.z, s: 0.3, gs: 0.10, col: g, a: 0.8, l: 26, glow: 1 }); fx.add({ c: C.GLOW, x: f.x, y: 0.9, z: f.z, s: 1.1, col: g, a: 0.6, l: 30, glow: 1 }); this.sound('fury', { x: f.x, id: chars[e.who].id }); break; }
+      case 'ko': F.flash.value = 0.5; cam.kick(5); this.sound('ko', e); break;
+      case 'cine': F.flash.value = 0.7; this.sound('finish', e); break; case 'finstart': { const f = this.sim.S.p[e.who]; fx.add({ c: C.FLARE, x: f.x + f.side * 0.1, y: 1.45, z: f.z + 0.3, s: 0.6, gs: 0.03, col: chars[e.who].glow ?? [1, 0.8, 0.4], a: 1, l: 20, glow: 1 }); this.sound('finready', { x: f.x }); break; }
+      case 'round': for (const a of this.A) a.reset(); this.cam.reset(); fx.p.length = 0; for (const t of this.trails) t.clear(); this.props.reset(); break;
+    }
+    this.props.event(e); stage.event(e, this); this.on?.(e);
+  }
+
+  render() {
+    const { g, stage, V } = this; const r = g.r; const L = this.L; r.info.reset(); const S = this.sim.S; const vis = V.filter((v) => v.mesh.visible); const mx = (S.p[0].x + S.p[1].x) / 2, mz = (S.p[0].z + S.p[1].z) / 2; const span = clamp(1.5 + Math.abs(S.p[0].x - S.p[1].x) * 0.5, 1.9, 5);
+    g.shadow.render(r, [...vis.map((v) => ({ mesh: v.mesh, mat: v.dmat })), ...this.props.casters()], mx, 0.8, mz, span);
+    const wet = stage.def.wet > 0 && g.q.refl > 0; stage.shared.uReflOn.value = wet ? 1 : 0;
+    if (wet) { const rt = g.reflRT; r.setRenderTarget(rt); r.clear(true, true, false); L.uCov.value = 1; L.uRefY.value = -1; const ey = L.uEye.value.y; L.uEye.value.y = -ey; stage.shared.uReflOn.value = 0; const keep = stage.shared.uRefl.value; stage.shared.uRefl.value = L.uEnv.value; if (g.q.reflSet) for (const m of stage.root.children) if (m.userData.part && m.name !== 'floor' && m.visible) r.render(m, g.cam); for (const v of vis) { v.mesh.material = v.rmat; r.render(v.mesh, g.cam); v.mesh.material = v.mat; } L.uCov.value = 0; L.uRefY.value = 1; L.uEye.value.y = ey; stage.shared.uReflOn.value = 1; stage.shared.uRefl.value = keep; }
+    r.setRenderTarget(g.post.main); r.clear(true, true, false); r.render(g.scene, g.cam); g.post.run(null); this.calls = r.info.render.calls; this.tris = r.info.render.triangles;
+  }
+}
+const sim_len = (s) => s.env.introLen || 190;

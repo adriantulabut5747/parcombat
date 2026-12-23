@@ -40,7 +40,7 @@ export function track(keys, stance, from) {
   const ks = []; let cur = Float64Array.from(from ?? stance);
   for (const k of keys) {
     let p = Float64Array.from(cur); let o = k.o;
-    if (o.S) { const rx = o.r ? o.r[0] : p[CH.r]; const rz = o.r ? o.r[1] ?? 0 : p[CH.r + 1]; const t = p[CH.turn]; p = shifted(stance, rx, rz); p[CH.turn] = Math.round(t / 360) * 360; o = { ...o }; delete o.S; delete o.r; }
+    if (o.S) { const rx = o.r ? o.r[0] : p[CH.r]; const rz = o.r ? o.r[1] ?? 0 : p[CH.r + 1]; const t = p[CH.turn]; p = shifted(stance, rx, rz); p[CH.turn] = Math.round(t / 360) * 360; for (const c of [CH.rf + 2, CH.lf + 2]) p[c] += Math.round((cur[c] - p[c]) / 360) * 360; p[CH.b + 2] = Math.round(cur[CH.b + 2] / 360) * 360 + stance[CH.b + 2]; p[CH.b + 1] = Math.round(cur[CH.b + 1] / 360) * 360 + stance[CH.b + 1]; o = { ...o }; delete o.S; delete o.r; }
     apply(p, o); ks.push({ t: k.t, e: k.e ?? 'c', p }); cur = p;
   }
   if (ks[0].t > 0) ks.unshift({ t: 0, e: 'c', p: Float64Array.from(from ?? stance) });

@@ -226,7 +226,7 @@ class Model:
         s.Vpatch = np.concatenate([np.full(r[1], i) for i, r in enumerate(s.ranges)])
 
     def pack(s, size, pad=3):
-        lo, hi = 50.0, 4000.0
+        lo, hi = 0.5, 4000.0
         best = None
         for _ in range(18):
             k = (lo + hi) / 2

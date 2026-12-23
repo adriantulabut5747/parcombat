@@ -53,8 +53,9 @@ export class FighterView {
       uWet: { value: 0 }, uHit: { value: 0 }, uHitCol: { value: new THREE.Color(1, 0.96, 0.88) }, uFury: { value: 0 }, uDark: { value: 0 }, uFade: { value: 1 }, uAlt: { value: opt.alt ?? 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uInk: { value: 0 }, uDirt: { value: 0 },
     };
     this.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FIGHTER_VS, fragmentShader: FIGHTER_FS, uniforms: { ...light, ...this.u } });
+    this.rmat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FIGHTER_VS, fragmentShader: FIGHTER_FS, uniforms: this.mat.uniforms, side: THREE.BackSide });
     this.mesh = new THREE.Mesh(data.g, this.mat); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.name = data.head.name;
-    this.dmat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FIGHTER_VS, fragmentShader: DEPTH_FS, uniforms: this.u, side: THREE.DoubleSide, colorWrite: false });
+    this.dmat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FIGHTER_VS, fragmentShader: DEPTH_FS, uniforms: { ...this.u, uRefY: { value: 1 } }, side: THREE.DoubleSide, colorWrite: false });
     this.x = 0; this.y = 0; this.z = 0; this.yaw = 0; this.side = 1; this.wind = [0.6, 0, 0.1];
   }
 
@@ -86,5 +87,5 @@ export class FighterView {
   world(name, off) { const p = this.rig.point(name, off); return this.toWorld(p); }
   toWorld(p) { const c = Math.cos(this.yaw), q = Math.sin(this.yaw), s = this.size; return [(c * p[0] + q * p[2]) * s * this.side + this.x, p[1] * s + this.y, (-q * p[0] + c * p[2]) * s + this.z]; }
   toLocal(w) { const c = Math.cos(this.yaw), q = Math.sin(this.yaw), s = this.size; const x = (w[0] - this.x) * this.side / s, z = (w[2] - this.z) / s; return [c * x - q * z, (w[1] - this.y) / s, q * x + c * z]; }
-  dispose() { this.mat.dispose(); this.dmat.dispose(); this.tex.dispose(); }
+  dispose() { this.mat.dispose(); this.rmat.dispose(); this.dmat.dispose(); this.tex.dispose(); }
 }

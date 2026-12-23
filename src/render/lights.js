@@ -7,7 +7,7 @@ export function makeLight() {
   return {
     uKeyDir: v(0.4, 0.8, 0.45), uKeyCol: c(2, 1.9, 1.7), uSky: c(0.3, 0.35, 0.45), uGround: c(0.12, 0.1, 0.09), uSide: c(0, 0, 0), uRimDir: v(-0.5, 0.4, -0.75), uRimCol: c(1.6, 1.9, 2.6), uRim2Dir: v(0.8, 0.2, -0.5), uRim2Col: c(1.4, 0.9, 0.4),
     uFogCol: c(0.05, 0.06, 0.09), uFog: { value: new THREE.Vector4(6, 0.03, 1, 0.3) }, uEye: v(0, 1, 5), uPL: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uPC: { value: [0, 1, 2].map(() => new THREE.Color(0, 0, 0)) },
-    uTime: f(0), uFlash: f(0), uFlashCol: c(1, 1, 1), uFlashDir: v(0, 1, 0), uExpo: f(1), uEnv: { value: env }, uEnvK: f(1), uShadow: { value: sm }, uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: f(0), uShadowTex: f(1 / 1024),
+    uTime: f(0), uCov: f(0), uRefY: f(1), uFlash: f(0), uFlashCol: c(1, 1, 1), uFlashDir: v(0, 1, 0), uExpo: f(1), uEnv: { value: env }, uEnvK: f(1), uShadow: { value: sm }, uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: f(0), uShadowTex: f(1 / 1024),
   };
 }
 export function setLight(L, o) {

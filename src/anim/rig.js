@@ -64,7 +64,7 @@ export const CH = {
   hl: 12, // 1: the head keeps its eyes on the front, 0: it goes with the chest
   rh: 13, re: 16, rw: 19, rr: 22, rk: 23, // right hand place, elbow side, weapon direction, roll, 1 = the weapon leads the wrist
   lh: 24, le: 27, lw: 30, lr: 33, lk: 34,
-  rf: 35, lf: 40, // feet: x, z, yaw, height, toe-down
+  rf: 35, lf: 40, // feet: x, z, yaw, height, toe-down, in the floor's frame (the figure's own turn does not carry them)
   r: 45, // root travelled: forward, side
   turn: 47, // the whole figure turned (left +)
   air: 48, // 1: hands and feet follow the hips (tumbling), 0: they stay in the floor's frame
@@ -77,7 +77,8 @@ export const CH = {
   gr: 65, gl: 66, // hands held on the other fighter (throws)
   kr: 67, kl: 68, // knees out
   two2: 69, // right hand on the left hand's weapon: weight, place
-  N: 71,
+  y: 71, // how high the whole figure is off the floor (hops)
+  N: 72,
 };
 export const NCH = CH.N;
 const ANG = [3, 4, 5, 6, 7, 8, 9, 10, 11, 22, 33, 37, 39, 42, 44, 47];
@@ -135,6 +136,7 @@ export class Rig {
     const coreset = new Set([...this.core, ...this.arm.R.i, ...this.arm.L.i, ...this.leg.R.i, ...this.leg.L.i, ...Object.values(this.face).filter((q) => q != null)]);
     this.rest = this.names.map((_, i) => i).filter((i) => !coreset.has(i)); // hats, tails, straps
     this.hold = { R: null, L: null };
+    const w = data.meta?.wpn ?? {}; this.wlen = {}; for (const k of ['R', 'L']) if (w[k]) this.wlen[k] = [w[k].y1, ...(w[k].tail ? [w[k].tail] : [])];
   }
 
   child(i, q) {
@@ -196,6 +198,7 @@ export class Rig {
     const sc = this.size;
     let wdir = V.unit(Q.rot(frame, [s[cw], s[cw + 1], s[cw + 2]]));
     let target = V.add(anchor, Q.rot(frame, [s[c0] , s[c0 + 1], s[c0 + 2]]));
+    const wl = this.wlen?.[k]; if (wl && !hold && (k === 'R' ? s[CH.rk] : s[CH.lk]) > 0.5) { const low = 0.035 - s[CH.y] - target[1]; for (const e of wl) { const m = low / e; if (e > 0 ? wdir[1] < m : wdir[1] > m) { const ny = clamp(m, -0.98, 0.98); const h = sqrt(max(1e-6, 1 - ny * ny)) / (sqrt(wdir[0] * wdir[0] + wdir[2] * wdir[2]) || 1e-3); wdir = [wdir[0] * h, ny, wdir[2] * h]; } } }
     // shoulder: rolls forward and up with the reach
     const base = V.add(P[C], Q.rot(R[C], V.add(this.off[ic], this.off[ia])));
     const reach = A.l1 + A.l2;
@@ -264,16 +267,16 @@ export class Rig {
     const x = s[c], z = s[c + 1], yaw = s[c + 2], y = s[c + 3]; let pitch = s[c + 4];
     const full = A.l1 + A.l2; let ank; let fq;
     const place = (pt) => {
-      const yq = Q.mul(turn, Q.axis(0, 1, 0, yaw * RAD)); const q = Q.mul(yq, Q.axis(0, 0, 1, -pt * RAD));
+      const yq = Q.axis(0, 1, 0, yaw * RAD); const q = Q.mul(yq, Q.axis(0, 0, 1, -pt * RAD));
       const pv = pt > 0 ? [A.toe[0] * 0.9, 0, 0] : [-0.05, 0, 0]; const al = [0, A.ankle, 0];
-      return [q, V.add(V.add(Q.rot(turn, [x, y, z]), Q.rot(yq, pv)), Q.rot(q, V.sub(al, pv)))];
+      return [q, V.add(V.add([x, y, z], Q.rot(yq, pv)), Q.rot(q, V.sub(al, pv)))];
     };
     [fq, ank] = place(pitch);
     if (air < 1 && y < 0.02) { // on the floor and too far: up on the toes before anything slides
       for (let i = 0; i < 7 && V.dist(P[ih], ank) > full * 0.985 && pitch < 62; i++) { pitch = max(pitch, 0) + 9; [fq, ank] = place(pitch); }
     }
     if (air > 0) { // tumbling: feet are set from the hips
-      const aq = Q.mul(R[H], Q.body(yaw, pitch, 0)); const ap = V.add(P[H], Q.rot(R[H], [x, y - this.hipY, z]));
+      const aq = Q.mul(R[H], Q.body(yaw - s[CH.turn], pitch, 0)); const ap = V.add(P[H], Q.rot(R[H], [x, y - this.hipY, z]));
       ank = V.lerp(ank, ap, air); fq = Q.slerp(fq, aq, air);
     }
     const kn = s[k === 'R' ? CH.kr : CH.kl]; const fw = Q.rot(fq, [1, 0, 0]);

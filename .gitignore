@@ -4,3 +4,4 @@ __pycache__/
 *.nbi
 *.nbc
 /shots/
+dev/strip.js

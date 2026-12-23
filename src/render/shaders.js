@@ -9,7 +9,7 @@ float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h
 export const LIGHT = /* glsl */`
 uniform vec3 uKeyDir,uKeyCol,uSky,uGround,uSide,uRimDir,uRimCol,uRim2Dir,uRim2Col,uFogCol,uEye;
 uniform vec4 uPL[3]; uniform vec3 uPC[3]; uniform vec4 uFog; uniform float uTime,uFlash,uExpo; uniform vec3 uFlashCol,uFlashDir;
-uniform sampler2D uEnv; uniform float uEnvK;
+uniform sampler2D uEnv; uniform float uEnvK,uCov;
 uniform mediump sampler2DShadow uShadow; uniform mat4 uShadowMat; uniform float uShadowOn,uShadowTex;
 vec3 envTex(vec3 d,float r){vec2 uv=vec2(atan(d.z,d.x)/(2.*PI)+.5,acos(clamp(d.y,-1.,1.))/PI);return textureLod(uEnv,uv,r*5.5).rgb*uEnvK;}
 float shadowAt(vec3 wp,vec3 n){
@@ -26,7 +26,7 @@ vec3 ambient(vec3 n){float u=n.y*.5+.5;return mix(uGround,uSky,u*u*(3.-2.*u))+uS
 vec3 film(vec3 x){x*=uExpo;vec3 a=x*(2.51*x+.03),b=x*(2.43*x+.59)+.14;return sat3(a/b);}
 vec4 finish(vec3 c,float glow){
   float l=dot(c,vec3(.3,.55,.15))*uExpo; float g=sat((l-1.05)*.45)+glow;
-  c=film(c); c=pow(c,vec3(1./2.2)); return vec4(c,sat(g));
+  c=film(c); c=pow(c,vec3(1./2.2)); return vec4(c,uCov>.5?1.:sat(g));
 }
 vec3 fogged(vec3 c,vec3 wp,float d){float f=1.-exp(-max(0.,d-uFog.x)*uFog.y);f*=mix(1.,exp(-max(0.,wp.y-uFog.z)*uFog.w),.85);return mix(c,uFogCol,sat(f));}
 `;
@@ -34,7 +34,7 @@ vec3 fogged(vec3 c,vec3 wp,float d){float f=1.-exp(-max(0.,d-uFog.x)*uFog.y);f*=
 export const FIGHTER_VS = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
 in vec3 position; in vec3 normal; in vec4 tangent; in vec2 uv; in vec4 aB; in vec4 aW;
-uniform mat4 modelMatrix,viewMatrix,projectionMatrix; uniform sampler2D uBones; uniform vec3 uLo; uniform float uExt,uMir,uGrow;
+uniform mat4 modelMatrix,viewMatrix,projectionMatrix; uniform sampler2D uBones; uniform vec3 uLo; uniform float uExt,uMir,uGrow,uRefY;
 out vec3 vP,vN,vT,vB,vL; out vec2 vUv;
 void main(){
   ivec4 b=ivec4(aB+.5)*3; vec4 r0=vec4(0.),r1=vec4(0.),r2=vec4(0.);
@@ -44,7 +44,7 @@ void main(){
   n=vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n)); vec3 t=vec3(dot(r0.xyz,tangent.xyz),dot(r1.xyz,tangent.xyz),dot(r2.xyz,tangent.xyz));
   vec4 w=modelMatrix*vec4(q,1.); vP=w.xyz; vL=p.xyz; mat3 m=mat3(modelMatrix);
   vN=m*n; vT=m*t; vB=cross(vN,vT)*(tangent.w>0.?1.:-1.)*uMir; vUv=uv;
-  gl_Position=projectionMatrix*viewMatrix*w;
+  w.y*=uRefY; gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 export const DEPTH_FS = `precision mediump float; out vec4 o; void main(){o=vec4(1.);}`;
 export const FIGHTER_FS = COMMON + LIGHT + /* glsl */`
@@ -81,7 +81,7 @@ void main(){
   c+=alb*glow*3.2;
   float edge=pow(1.-nv,2.);
   if(uFury>0.){ float fl=vnoise(vec2(atan(vL.z,vL.x)*4.,vL.y*5.-uTime*3.2))*.6+vnoise(vec2(vL.x*14.,vL.y*13.-uTime*6.))*.4; c+=vec3(1.,.42,.10)*uFury*(edge*1.5*smoothstep(.25,.8,fl)); }
-  c=mix(c,uHitCol*(.55+1.9*edge),uHit);
+  c=mix(c,uHitCol*(.10+dot(c,vec3(.4))+1.9*edge),uHit);
   if(uInk>0.){ float fl=vnoise(vP.xy*9.+vec2(0.,-uTime*2.)); c=mix(c,vec3(.006,.007,.012)+vec3(.10,.13,.22)*pow(edge,1.6)*(.6+fl),uInk); }
   float d=length(uEye-vP); c=fogged(c,vP,d*.55);
   outC=finish(c,sat(glow*.8+uHit*.25)+uFury*edge*.12);
