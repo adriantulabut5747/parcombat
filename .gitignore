@@ -1,0 +1,6 @@
+node_modules/
+dev/view.js
+__pycache__/
+*.nbi
+*.nbc
+/shots/
