@@ -264,6 +264,10 @@ export class Rig {
       else if (wk > 0 && slide) wrist = target;
       if (!gripW) { if (pass || !own) break; const pl = V.add(wrist, Q.rot(hq, V.mul(A.X, 0.055))), e = V.sub(this.clear(pl, 0.028, A.z), pl); if (V.len(e) < 0.002) break; wrist = V.add(wrist, e); } // the palm too stays outside
     }
+    if (wl && !hold && show > 0.5 && this.floor != null) for (const e of wl) { // the floor has the last word about a weapon: both ends stay on it
+      const ax = Q.rot(hq, A.T), piv = this.end[1] + Q.rot(hq, V.mad(this.off[wp], A.T, -slide))[1], need = this.floor - 0.015 - piv; if (ax[1] * e >= need) continue;
+      const y = clamp(need / e, -0.985, 0.985), h = hypot(ax[0], ax[2]), k = sqrt(1 - y * y); const to = h > 1e-3 ? [ax[0] / h * k, y, ax[2] / h * k] : [k, y, 0]; hq = Q.mul(Q.between(ax, to), hq);
+    }
     P[iff] = this.mid; P[ih] = this.end; R[ih] = hq;
     // half the wrist's twist goes up the forearm
     const rel = Q.mul(Q.inv(R[iff]), hq); const ax = A.X; const td = rel[0] * ax[0] + rel[1] * ax[1] + rel[2] * ax[2];
@@ -283,7 +287,10 @@ export class Rig {
     L = max(L, abs(l1 - l2) + 0.02);
     let n = V.cross(u, pole); if (V.len(n) < 1e-3) n = V.cross(u, [0.01, 0, 1]); n = V.unit(n);
     const ca = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1); const sa = sqrt(1 - ca * ca);
-    const side = V.cross(n, u); const m = V.add(V.mad(a, u, l1 * ca), V.mul(side, l1 * sa)); const e = V.mad(a, u, L);
+    let side = V.cross(n, u), m = V.add(V.mad(a, u, l1 * ca), V.mul(side, l1 * sa)); const e = V.mad(a, u, L);
+    if (this.floor != null && m[1] < this.floor + 0.05 && sa > 0.05) { // a knee or an elbow in the ground swings out to its side
+      const up = V.sub([0, 1, 0], V.mul(u, u[1])), h = V.len(up); if (h > 0.05) { const e1 = V.mul(up, 1 / h), e2 = V.cross(u, e1), c = clamp((this.floor + 0.05 - a[1] - u[1] * l1 * ca) / (l1 * sa * h), -1, 1), s = V.dot(side, e2) < 0 ? -sqrt(1 - c * c) : sqrt(1 - c * c); side = V.add(V.mul(e1, c), V.mul(e2, s)); n = V.cross(u, side); m = V.add(V.mad(a, u, l1 * ca), V.mul(side, l1 * sa)); }
+    }
     const d1 = V.unit(V.sub(m, a)); const d2 = V.unit(V.sub(e, m));
     R[i1] = Q.mul(limbFrame(d1, n), A.f1); R[i2] = Q.mul(limbFrame(d2, n), A.f2);
     this.mid = m; this.end = e; this.fdir = d2; return L;
