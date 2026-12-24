@@ -138,8 +138,8 @@ export class Rig {
     this.drive = {}; for (const [n, x, y, z, ch, a0, a1] of data.meta?.drive ?? []) this.drive[this.ix[n]] = { ax: [x, y, z], ch, a0: a0 * RAD, d: (a1 - a0) * RAD }; // ribs of an umbrella, a book's covers: turned by one of the six own numbers
     this.hide = {}; for (const [n, ch] of data.meta?.hide ?? []) this.hide[this.ix[n]] = ch;
     this.hold = { R: null, L: null };
-    const M = data.meta?.S; this.headR = M?.headR ?? 0.27; this.headOff = [0.012, M?.headUp ?? 0.21, 0]; this.hc = [0, 9, 0]; this.give = [0, 0, 0.3];
-    const w = data.meta?.wpn ?? {}; this.wlen = {}; for (const k of ['R', 'L']) if (w[k]) this.wlen[k] = [w[k].y1, ...(w[k].tail ? [w[k].tail] : [])];
+    const M = data.meta?.S; this.headR = M?.headR ?? 0.27; this.headOff = [0.012, M?.headUp ?? 0.21, 0]; this.hc = [0, 9, 0]; this.give = [0, 0, 0.3]; this.pull = { R: 0, L: 0 }; this.ran = { R: 0, L: 0 };
+    const w = data.meta?.wpn ?? {}; this.wlen = {}; for (const k of ['R', 'L']) if (w[k]) this.wlen[k] = [w[k].y1, ...(w[k].tail ? [w[k].tail] : [])]; this.staff = (w.R?.tail ?? 0) < -0.5 ? w.R.y0 - 0.12 : 0; // a long shaft runs through the hands, a hilt does not
   }
 
   child(i, q) {
@@ -178,7 +178,7 @@ export class Rig {
     const tw = first === 'R' ? CH.two : CH.two2; let hold = null;
     if (s[tw] > 0) {
       const f = this.arm[first]; const wi = f.i[7]; const ax = Q.rot(R[f.i[3]], f.T);
-      hold = { w: s[tw], p: V.mad(P[wi], ax, s[tw + 1]), ax };
+      hold = { w: s[tw], p: V.mad(P[wi], ax, s[tw + 1] + this.ran[first]), ax };
     }
     this.armSolve(second, s, frame, anchor, o, hold);
     for (const k of ['R', 'L']) this.legSolve(k, s, turn, air);
@@ -206,13 +206,14 @@ export class Rig {
     const { P, R, S } = this; const A = this.arm[k]; const [ic, ia, iff, ih, fa, fb, th, wp] = A.i; const C = this.core[2];
     const c0 = k === 'R' ? CH.rh : CH.lh; const cp = k === 'R' ? CH.re : CH.le; const cw = k === 'R' ? CH.rw : CH.lw;
     const roll = s[k === 'R' ? CH.rr : CH.lr]; const wk = s[k === 'R' ? CH.rk : CH.lk]; const grip = s[CH.g + (k === 'R' ? 0 : 1)];
-    const slide = k === 'R' ? s[CH.sl] : 0; const show = s[k === 'R' ? CH.vr : CH.vl];
+    const pl = this.pull[k], ran = this.ran[k] = k === 'R' && this.staff && pl ? clamp(pl, -0.4, this.staff) : 0; const slide = (k === 'R' ? s[CH.sl] : 0) + ran; const show = s[k === 'R' ? CH.vr : CH.vl];
     const sc = this.size;
     let wdir = V.unit(Q.rot(frame, [s[cw], s[cw + 1], s[cw + 2]]));
     let target = V.add(anchor, Q.rot(frame, [s[c0] , s[c0 + 1], s[c0 + 2]]));
     const wl = this.wlen?.[k]; if (wl && !hold && (k === 'R' ? s[CH.rk] : s[CH.lk]) > 0.5) { const low = 0.035 - s[CH.y] - target[1]; for (const e of wl) { const m = low / e; if (e > 0 ? wdir[1] < m : wdir[1] > m) { const ny = clamp(m, -0.98, 0.98); const h = sqrt(max(1e-6, 1 - ny * ny)) / (sqrt(wdir[0] * wdir[0] + wdir[2] * wdir[2]) || 1e-3); wdir = [wdir[0] * h, ny, wdir[2] * h]; } } }
     const own = !hold && !(k === 'R' ? o.grabR && s[CH.gr] : o.grabL && s[CH.gl]); if (own) target = this.clear(target, 0.045, A.z);
     if (wl && !hold && show > 0.5) for (const e of wl) { const y = clamp(V.dot(V.sub(this.hc, target), wdir), min(0, e), max(0, e)); if (abs(y) > 0.09) { const p = V.mad(target, wdir, y); wdir = V.unit(V.mad(wdir, V.sub(this.clear(p, 0.012, A.z), p), 1 / y)); } }
+    if (pl !== ran && !hold) target = V.mad(target, wdir, ran - pl); // the blow stops where it lands: what the shaft cannot give, the arm does
     // shoulder: rolls forward and up with the reach
     const base = V.add(P[C], Q.rot(R[C], V.add(this.off[ic], this.off[ia])));
     const reach = A.l1 + A.l2;

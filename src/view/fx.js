@@ -12,7 +12,7 @@ void main(){ // iA xyz size · iB vel dir xyz stretch · iC rgba · iD cell rot 
   if(iD.w>1.5){ vec2 k=vec2(q.x*c-q.y*s,q.x*s+q.y*c); p+=vec3(k.x,0.,-k.y)*iA.w; }           // flat on the floor
   else if(iB.w>0.){ vec3 d=normalize(iB.xyz); vec3 n=normalize(cross(d,uEye-p)); p+=d*q.x*iA.w*(1.+iB.w)+n*q.y*iA.w; } // drawn out along its flight
   else { vec2 k=vec2(q.x*c-q.y*s,q.x*s+q.y*c); if(iD.w>.5) k.x*=cos(iB.x); p+=(r*k.x+u*k.y)*iA.w; }
-  float ce=iD.x; vec2 uv=q*vec2(.5,-.5)+.5; vUv=(vec2(mod(ce,4.),floor(ce/4.))+clamp(uv,.01,.99))/4.; vC=iC; vG=iD.z; vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+  float ce=iD.x; vec2 uv=q*vec2(.5,-.5)+.5; vUv=(vec2(mod(ce,4.),floor(ce/4.))+clamp(uv,.01,.99))/4.; vC=iC; vG=iD.z; vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); if(vG<=0.) vC.a*=smoothstep(.45,1.15,gl_Position.w);
 }`;
 const PFS = COMMON + LIGHT + /* glsl */`in vec2 vUv; in vec4 vC; in float vG; in vec3 vP; out vec4 o; uniform sampler2D uAtlas;
 void main(){ vec4 t=texture(uAtlas,vUv); float a=t.a*vC.a; if(a<.004) discard; vec3 c=vC.rgb*t.r;

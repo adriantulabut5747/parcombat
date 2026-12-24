@@ -14,6 +14,7 @@ export const BASE = { url: '', v: '' };
 const STEEL = [1, 0.80, 0.48], AIRC = [1, 0.94, 0.84];
 
 const BODY = [['head', null, 0], ['chest', [0, 0, 0], 0.17], ['spine', [0, 0, 0], 0.16], ['hips', [0, 0, 0], 0.17], ['thighR', [0, -0.12, 0], 0.09], ['thighL', [0, -0.12, 0], 0.09], ['shinR', [0, -0.1, 0], 0.07], ['shinL', [0, -0.1, 0], 0.07]]; // for the place where a blow meets a falling body
+const HELD = new Set([A.THROW, A.THROWN, A.CINE, A.VICTIM, A.CAUGHT, A.BREAK, A.DOWN]);
 export class FightView {
   constructor(gfx, sound) { this.g = gfx; this.snd = sound ?? (() => {}); this.L = gfx.L; this.cam = new Camera(); this.fx = new Particles(this.L); this.trails = [new Trail(), new Trail()]; this.V = []; this.A = []; this.flash = [0, 0]; this.foley = new Foley(); this.dim = 0; this.bars = 0; this.zoom = 0; this.black = 0; this.q = gfx.q; this.ev = []; this.t = 0; this.shotSide = 1; this.kills = 0; }
   get soft() { return this.calm ? 0.18 : 1; }
@@ -38,7 +39,7 @@ export class FightView {
 
   // ends of the blade (or limb) in the world
   seg(i, at, p) {
-    const v = this.V[i], rig = v.rig; const W = (q) => v.toWorld(q); if (at === 'tip') { const t = [p[CH.x], p[CH.x + 1] + p[CH.y], p[CH.x + 2]]; const h = rig.P[rig.ix[this.chars[i].rope?.from ?? 'handL']]; return [W(h.map((q, k) => q + (t[k] - q) * 0.62)), W(t)]; }
+    const v = this.V[i], rig = v.rig; const W = (q) => v.toWorld(q); if (at === 'tip') { const t = [p[CH.x], p[CH.x + 1] + p[CH.y], p[CH.x + 2]]; const h = rig.P[rig.ix[this.chars[i].rope?.from ?? 'handL']]; const from = W(h), to = W(t); if (this.sim.S.p[i].act === A.ATK) this.halt(1 - i, v.world('chest', [0, 0, 0]), to); return [from.map((q, k) => q + (to[k] - q) * 0.62), to]; }
     if (at.startsWith('wpn')) { const k = at[3]; const w = v.data.head.meta.wpn?.[at.length > 4 ? at.slice(3) : k]; if (!w) return null; const T = rig.arm[k].T, X = rig.arm[k].X; const o = (y) => W(rig.point('wpn' + k, [T[0] * y + X[0] * w.x, T[1] * y + X[1] * w.x, T[2] * y + X[2] * w.x])); return [o(w.y0 + (w.y1 - w.y0) * (w.tr ?? 0.25)), o(w.y1)]; }
     const k = at[at.length - 1]; if (at.startsWith('foot') || at.startsWith('shin')) { const f = rig.point('foot' + k, [0.12, -0.04, 0]); return [W(rig.point('shin' + k, [0, -0.12, 0])), W(f)]; } if (at.startsWith('hand') || at.startsWith('fore')) { return [W(rig.point('fore' + k, [0, 0, 0])), W(rig.point('wpn' + k, [0.06, 0, 0]))]; } return [W(rig.point('chest')), W(rig.point('head', [0.1, 0.25, 0]))];
   }
@@ -62,6 +63,39 @@ export class FightView {
     if (b > 0.02) { const k = Math.min(b, 0.5) * (c.n > 2 ? 0.7 : 1), m = g.map((x) => x * k); for (let i = 0; i < 3; i++) a.mag[i] += m[i]; v.place(v.x + m[0], v.y + m[1], v.z + m[2], v.yaw, v.side); } if (--c.n <= 0) this.catch_ = null;
   }
 
+  // A blow ends where it lands. A blade or shaft that would come out behind the other is drawn back along itself, so its end stays just under the surface; one that is only held stays outside.
+  stop(i, p, g, dt, again = 0) {
+    const S = this.sim.S, f = S.p[i], e = S.p[1 - i], v = this.V[i], o = this.V[1 - i], r = v.rig, W = v.data.head.meta.wpn, w0 = r.pull.R, w1 = r.pull.L, want = { R: 0, L: 0 }; let now_ = false; if (!W || (!W.R && !W.L)) return;
+    if (!HELD.has(f.act) && !HELD.has(e.act) && !(f.hid > 0) && !(e.hid > 0) && v.mesh.visible && o.mesh.visible && Math.abs(f.x - e.x) < 2.6) {
+      const hits = f.act === A.ATK ? this.chars[i].moves[f.mv]?.hits : null; const at = new Set(['wpnR', 'wpnL']); const own = new Set(); if (hits) for (const h of hits) for (const q of h.at) if (q.startsWith('wpn') && !q.endsWith('o')) { at.add(q); own.add(q); } let B = null; now_ = !!hits?.some((h) => f.t >= h.i - 2 && f.t <= h.i + h.a + 1);
+      for (const q of at) {
+        const k = q[3], w = W[q.length > 4 ? q.slice(3) : k]; if (!w || p[k === 'R' ? CH.vr : CH.vl] < 0.5) continue; const T = r.arm[k].T, G = v.toWorld(r.point('wpn' + k, [0, 0, 0])), E = v.toWorld(r.point('wpn' + k, [T[0] * w.y1, T[1] * w.y1, T[2] * w.y1])); const ux = E[0] - G[0], uy = E[1] - G[1], uz = E[2] - G[2], L = Math.hypot(ux, uy, uz) || 1e-3, sg = Math.sign(w.y1), now = r.pull[k] * sg * v.size, hot = own.has(q);
+        B ??= BODY.slice(0, 4).map(([j, of, rr]) => [...o.world(j, j === 'head' ? o.rig.headOff : of), (j === 'head' ? o.rig.headR : rr) * o.size, j === 'head' ? 0.08 : 0.11]);
+        for (const [x, y, z, R, sink] of B) {
+          const a = x - G[0], b = y - G[1], c = z - G[2], d = (a * ux + b * uy + c * uz) / L, l2 = a * a + b * b + c * c, pp = l2 - d * d, R2 = R * R * 0.9; if (d <= 0 || pp >= R2) continue; const en = d - Math.sqrt(R2 - pp); if (en > L) continue;
+          const s = clamp((d / Math.sqrt(l2) - 0.4) / 0.35, 0, 1), m = clamp((now + L - en - (hot ? sink : 0.02)) * s * s * (3 - 2 * s), 0, hot ? 0.7 : 0.6) / v.size; if (m > Math.abs(want[k])) want[k] = m * sg;
+        }
+      }
+    }
+    let big = 0; for (const k of ['R', 'L']) { const a = r.pull[k], b = want[k]; r.pull[k] = Math.abs(b) > Math.abs(a) ? (now_ ? b : again ? a : a + (b - a) * (1 - Math.pow(0.62, dt))) : again ? a : a + (b - a) * (1 - Math.pow(0.84, dt)); if (Math.abs(r.pull[k]) < 0.002) r.pull[k] = 0; big = Math.max(big, Math.abs(r.pull[k] - (k === 'R' ? w0 : w1))); } if (big > 0.012) { this.bow(i); v.update(p, 0, g); if (big > 0.06 && !again) this.stop(i, p, g, dt, 1); }
+  }
+
+  // chain, line or rope; its end stops in the one it hits
+  line(i, f, p, dt, live) {
+    const v = this.V[i]; const R = this.ropes[i]; const show = p[CH.x + 3]; const rp = this.chars[i].rope; if (show > 0.02 && v.mesh.visible) { const t = v.toWorld([p[CH.x], p[CH.x + 1] + p[CH.y], p[CH.x + 2]]); const h = v.world(rp?.from ?? 'handL', rp?.off ?? [0, 0, 0]); if (f.act === A.ATK) this.halt(1 - i, v.world('chest', [0, 0, 0]), t); if (!R.mesh.visible) R.first = true; const tip = h.map((q, k) => q + (t[k] - q) * Math.min(1, show)); R.set(h, tip, rp?.slack ?? 1.04, dt * (live || 0.1)); R.mesh.visible = true; } else { R.mesh.visible = false; }
+  }
+  halt(k, h, t) {
+    const o = this.V[k]; if (!o.mesh.visible || this.sim.S.p[k].hid > 0) return; let ux = t[0] - h[0], uy = t[1] - h[1], uz = t[2] - h[2]; const L = Math.hypot(ux, uy, uz); if (L < 0.2) return; ux /= L; uy /= L; uz /= L; let best = L;
+    for (const [j, of, rr] of BODY.slice(0, 4)) { const c = o.world(j, j === 'head' ? o.rig.headOff : of), R = (j === 'head' ? o.rig.headR : rr + 0.05) * o.size, a = c[0] - h[0], b = c[1] - h[1], e = c[2] - h[2], d = a * ux + b * uy + e * uz, q = a * a + b * b + e * e - d * d; if (d > 0 && q < R * R * 0.95) best = Math.min(best, Math.max(0.2, d - Math.sqrt(R * R - q) + (j === 'head' ? 0.03 : 0.08))); }
+    if (best < L) { t[0] = h[0] + ux * best; t[1] = h[1] + uy * best; t[2] = h[2] + uz * best; }
+  }
+
+  // blade or limb in flight
+  streak(i, f, p, dt, live) {
+    const T = this.trails[i]; let on = 0, sg = null; if (f.act === A.ATK || f.act === A.GETUP) { const m = f.act === A.ATK ? this.chars[i].moves[f.mv] : (f.gk === 3 || f.gk === 4) ? this.chars[i].get[f.gk] : null; if (m?.hits) for (const h of m.hits) { const lead = h.wpn || h.at[0] === 'tip' ? 6 : 4; if (f.t >= h.i - lead && f.t <= h.i + h.a + 2) { on = (h.wpn ? 1 : h.at[0] === 'tip' ? 0.8 : 0.42) * Math.min(1, (f.t - h.i + lead + 1) / lead); sg = this.seg(i, h.at[0], p); } } } else if (f.act === A.CINE) { sg = this.seg(i, this.chars[i].moves[f.mv].hits[0].at[0], p); on = 0.7; }
+      if (sg && this.V[i].mesh.visible) { const c = this.chars[i].glow ?? [0.7, 0.85, 1]; T.u.col.value.setRGB(c[0], c[1], c[2]); T.push(sg[0], sg[1], on, live ? dt * live : 0.0); } else if (T.h.length) T.push(null, null, 0, dt);
+  }
+
   bow(i) { const v = this.V[i], l = this.lean[i], g = v.rig.give, q = Math.cos(v.yaw), r = Math.sin(v.yaw); g[0] = (v.side * q * l[0] - r * l[1]) / v.size; g[1] = (v.side * r * l[0] + q * l[1]) / v.size; }
 
   update(dt, frac = 0) { // dt in steps of 1/60
@@ -76,14 +110,9 @@ export class FightView {
       if (this.chars[i].live) this.chars[i].live(this, i, f, p, bd);
       this.flash[i] = Math.max(0, this.flash[i] - (S.freeze > 0 ? 0.06 : 0.09) * dt); const u = v.u; u.uHit.value = this.flash[i]; u.uFury.value = lerp(u.uFury.value, f.fury && f.hp > 0 && S.ph === PH.FIGHT ? 1 : 0, 0.05 * dt); u.uInk.value = lerp(u.uInk.value, f.ink > 0 ? 1 : 0, 0.06 * dt);
       if (f.fury && f.hp > 0 && S.ph === PH.FIGHT && Math.random() < 0.35 * dt) fx.add({ c: C.SPARK, x: f.x + (Math.random() - 0.5) * 0.6, y: f.y + 0.2 + Math.random() * 1.2, z: f.z + (Math.random() - 0.3) * 0.4, vy: 0.012 + Math.random() * 0.012, d: 0.01, s: 0.014, st: 0.9, col: this.chars[i].glow ?? [1, 0.62, 0.2], glow: 1, l: 36 });
-      // blade or limb in flight
-      const T = this.trails[i]; let on = 0, sg = null; if (f.act === A.ATK || f.act === A.GETUP) { const m = f.act === A.ATK ? this.chars[i].moves[f.mv] : (f.gk === 3 || f.gk === 4) ? this.chars[i].get[f.gk] : null; if (m?.hits) for (const h of m.hits) { const lead = h.wpn || h.at[0] === 'tip' ? 6 : 4; if (f.t >= h.i - lead && f.t <= h.i + h.a + 2) { on = (h.wpn ? 1 : h.at[0] === 'tip' ? 0.8 : 0.42) * Math.min(1, (f.t - h.i + lead + 1) / lead); sg = this.seg(i, h.at[0], p); } } } else if (f.act === A.CINE) { sg = this.seg(i, this.chars[i].moves[f.mv].hits[0].at[0], p); on = 0.7; }
-      if (sg && vis) { const c = this.chars[i].glow ?? [0.7, 0.85, 1]; T.u.col.value.setRGB(c[0], c[1], c[2]); T.push(sg[0], sg[1], on, live ? dt * live : 0.0); } else if (T.h.length) T.push(null, null, 0, dt); 
-      // chain, line or rope
-      const R = this.ropes[i]; const show = p[CH.x + 3]; const rp = this.chars[i].rope; if (show > 0.02 && vis) { const t = v.toWorld([p[CH.x], p[CH.x + 1] + p[CH.y], p[CH.x + 2]]); const h = v.world(rp?.from ?? 'handL', rp?.off ?? [0, 0, 0]); if (!R.mesh.visible) R.first = true; const tip = h.map((q, k) => q + (t[k] - q) * Math.min(1, show)); R.set(h, tip, rp?.slack ?? 1.04, dt * (live || 0.1)); R.mesh.visible = true; } else { R.mesh.visible = false; }
       // steps
       if (a.stepped && f.y < 0.02 && vis && S.ph !== PH.MATCH) { const q = a.stepAt ?? [f.x, f.z, 0]; this.step(q[0], q[1], q[2] > 0.045 ? 1 : 0.5, i); }
-      if (i === order[1]) { this.room(dt, S); if (this.catch_) this.caught(this.catch_); }
+      if (i === order[1]) { this.room(dt, S); for (const j of [0, 1]) { this.stop(j, poses[j], {}, S.freeze > 0 ? dt : bd); this.streak(j, S.p[j], poses[j], dt, live); this.line(j, S.p[j], poses[j], dt, live); } if (this.catch_) this.caught(this.catch_); }
       for (let k = 0; k < 2; k++) { const ft = v.world(k ? 'footL' : 'footR', [0.04, -0.06, 0]); const q = stage.shared.uFoot.value[i * 2 + k]; q.set(ft[0], ft[2], 0.13 + clamp(ft[1], 0, 1) * 0.3, vis ? clamp(1 - ft[1] * 1.6, 0, 1) * 0.9 : 0); }
     }
     this.props.update(dt * (S.freeze > 0 ? 0.1 : slow), S); fx.step(dt * (S.freeze > 0 ? 0.35 : slow), 0.01 * stage.shared.uWind.value); stage.update(dt, sim, this); this.camera(dt, S);
