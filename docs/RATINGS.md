@@ -28,7 +28,7 @@ Scored from nothing each round with the rules of the Parcade `rate` skill: whole
 |---|---|---|---|---|
 | The Gorge Rig | 8 | see round 1 | a landscape walked ray by ray: layered walls, pillars, pines, a waterfall, real sunrise | 9 |
 | Storm Keep | 8.5 | far towers built of big blocks that all carried the same scribble | uneven courses, stone bands, rain streaks, old plaster, moss | 9 |
-| The Five Eaves | 8.5 | the willow was a bare T with a few strings | full hanging crown, narrow leaves (from version 13) | 9 |
+| The Five Eaves | 8.5 | the willow was a bare T with a few strings | full hanging crown, narrow leaves | 9 |
 | The Hush, The Kill Pit, The Great Falls | 9 each | – | – | 9 each |
 | Ken, Harry, look | 8.5 | hair on the skin ended in a saw-tooth line | fine strands of uneven length, two tones | 9 |
 | The other nine fighters, look | 9 each | – | – | 9 each |

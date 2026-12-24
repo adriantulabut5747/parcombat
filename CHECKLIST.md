@@ -112,7 +112,7 @@ How things are built and why: `docs/BUILD-NOTES.md`. Scores per round: `docs/RAT
 - [x] Quality steps down and up by itself
 - [x] Small first download; fighters and stages load when needed; loading never looks frozen
 - [x] Draw calls, triangles, texture memory measured and noted (`docs/BUILD-NOTES.md`)
-- [~] No hitches: shaders and textures warmed before the fight (no graphics card on the build machine, so frame times on real phones are unknown)
+- [~] No hitches: everything a fight can show is on the graphics card before the bell (counted on all six stages with all eleven fighters: nothing arrives later); frame times on real phones are unknown, no phone or graphics card here
 - [x] Lost graphics context handled, tab hidden handled
 
 ## Also in the best fighting games
