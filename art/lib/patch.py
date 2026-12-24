@@ -234,6 +234,7 @@ class Place:
 
 def axes(x=None, y=None, z=None):
     """Rotation from two given directions (columns x, y, z)."""
+    if z is not None and x is None and y is None: x = (1, 0, 0) if abs(unit(np.asarray(z, np.float64))[0]) < .9 else (0, 1, 0)
     if x is not None and y is not None:
         x = unit(v3(*x)); y = v3(*y); y = unit(y - x * np.dot(x, y)); return np.stack([x, y, np.cross(x, y)], 1)
     if y is not None and z is not None:

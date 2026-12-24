@@ -135,6 +135,8 @@ export class Rig {
     this.face = { eR: this.ix.eyeR, eL: this.ix.eyeL, bR: this.ix.browR, bL: this.ix.browL, m: this.ix.mouth };
     const coreset = new Set([...this.core, ...this.arm.R.i, ...this.arm.L.i, ...this.leg.R.i, ...this.leg.L.i, ...Object.values(this.face).filter((q) => q != null)]);
     this.rest = this.names.map((_, i) => i).filter((i) => !coreset.has(i)); // hats, tails, straps
+    this.drive = {}; for (const [n, x, y, z, ch, a0, a1] of data.meta?.drive ?? []) this.drive[this.ix[n]] = { ax: [x, y, z], ch, a0: a0 * RAD, d: (a1 - a0) * RAD }; // ribs of an umbrella, a book's covers: turned by one of the six own numbers
+    this.hide = {}; for (const [n, ch] of data.meta?.hide ?? []) this.hide[this.ix[n]] = ch;
     this.hold = { R: null, L: null };
     const w = data.meta?.wpn ?? {}; this.wlen = {}; for (const k of ['R', 'L']) if (w[k]) this.wlen[k] = [w[k].y1, ...(w[k].tail ? [w[k].tail] : [])];
   }
@@ -186,7 +188,7 @@ export class Rig {
       P[i] = V.add(P[i], Q.rot(R[HD], [0, -0.012 * abs(br) - (1 - eye) * 0.012, 0]));
     }
     if (f.m != null) { this.child(f.m); S[f.m] = max(0.001, s[CH.mouth]); }
-    for (const i of this.rest) if (!this.dyn[i]) this.child(i);
+    for (const i of this.rest) if (!this.dyn[i]) { const d = this.drive[i]; this.child(i, d ? Q.axis(...d.ax, d.a0 + d.d * s[CH.x + d.ch]) : undefined); const hd = this.hide[i]; if (hd !== undefined) S[i] = max(0.0001, 1 - s[CH.x + hd]); }
     return this;
   }
 

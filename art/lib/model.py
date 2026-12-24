@@ -230,9 +230,9 @@ class Model:
         best = None
         for _ in range(18):
             k = (lo + hi) / 2
-            sz = [(max(6, int(p.w * p.dens * k)), max(6, int(p.h * p.dens * k))) for p in s.patches]
-            # turn wide charts so shelves fill better
-            r = shelf_pack(sz, size, pad) if max(max(a) for a in sz) + 2 * pad <= size else None
+            top = int(size * .46); lim = lambda q: q if q <= top else min(size - 2 * pad, int(top + (q - top) * .55))       # one huge piece must not make all the others coarse
+            sz = [(max(6, lim(int(p.w * p.dens * k))), max(6, lim(int(p.h * p.dens * k)))) for p in s.patches]
+            r = shelf_pack(sz, size, pad)
             if r:
                 best = (k, sz, r); lo = k
             else:

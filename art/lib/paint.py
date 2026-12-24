@@ -237,24 +237,16 @@ def hair(c, col, hi=None, strand=0.004, seed=8, rough=0.42, clump=0.03, flow=0.0
 
 
 def fur(c, col, tip=None, length=0.03, seed=9, clump=0.022):
-    """Thick pelt: overlapping clumps lying down the chart."""
-    wob = fbm(c.P, 12, 3, seed) * 0.5
-    out_h = np.zeros_like(c.x); base = np.zeros_like(c.x)
-    for k in range(3):
-        cl = clump * (1 - 0.25 * k)
-        a = c.x / cl + wob + k * 0.37; b = c.y / length + rnd(np.floor(a), seed + k) + k * 0.4
-        fa = np.abs(a - np.floor(a) - 0.5) * 2; fb = b - np.floor(b)
-        tuft = np.clip(1 - fa ** 1.5 / (1.02 - fb * 0.85), 0, 1) * (0.35 + 0.65 * fb)
-        out_h = np.maximum(out_h, tuft + 0.1 * k * (tuft > 0))
-        base = np.maximum(base, tuft)
-    st = fbm(np.stack([c.x * 420 + wob * 9, c.y * 22, c.x * 0], -1), 1, 3, seed + 4)
-    big = fbm(c.P, 7, 4, seed + 5)
-    col = np.asarray(col)
-    k = 0.5 + 0.55 * base + st * 0.24 + big * 0.18
-    bc = shade(col, k)
-    if tip is not None:
-        bc = mix(bc, tip, ss(0.55, 1.0, base + st * 0.25) * 0.6)
-    return M(c, bc, out_h * 0.004 + st * 0.0009, 0.86 + st * 0.05, 0, 0, 0.5)
+    """Thick pelt: pointed tufts, each lying over the next like shingles, none of them straight."""
+    wx = fbm(c.P, 10, 3, seed) * .9; wy = fbm(c.P, 22, 3, seed + 1) * .5; best = np.full(c.x.shape, -9.0); sh = np.zeros_like(c.x); idn = np.zeros_like(c.x)
+    for k in range(4):       # four rows of tufts lie over one another
+        cl = clump * (.75 + .10 * (k % 2)); a = c.x / cl + wx + k * .37; i = np.floor(a); b = c.y / length + rnd(i, seed + k) * 1.0 + k * .25 + wy; j = np.floor(b); fa = (a - i - .5) * 2; fb = b - j
+        lean = (rnd(i * 7 + j * 13, seed + 9) - .5) * 1.1; x = fa - lean * fb * .8; w = np.clip(1.15 * (1 - fb ** 1.7), .001, 2); ins = np.clip(1 - np.abs(x) / w, 0, 1); z = np.where(ins > 0, fb * .9 + ins * .22, -9); m = z > best
+        best = np.where(m, z, best); sh = np.where(m, ins * (.35 + .65 * fb), sh); idn = np.where(m, rnd(i * 3 + j * 17, seed + 5), idn)
+    st = fbm(np.stack([c.x * 330 + wx * 30, c.y * 46, c.x * 0], -1), 1, 3, seed + 4); big = fbm(c.P, 6, 4, seed + 5); col = np.asarray(col)
+    bc = shade(col, .40 + .62 * ss(0, .55, sh) + .24 * (idn - .5) + st * .30 + big * .28)
+    if tip is not None: bc = mix(bc, tip, ss(.45, 1.0, sh + st * .30) * (.35 + .5 * idn))
+    return M(c, bc, ss(0, .5, sh) * .0040 + st * .0010, .88 + st * .05, 0, 0, .5)
 
 
 def skin(c, col='#e2b48c', blush=None, seed=10, pores=1.0, rough=0.5, freckles=0.0, age=0.0):
