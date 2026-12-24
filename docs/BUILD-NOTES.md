@@ -76,6 +76,12 @@ The number of textures stays the same from stage to stage (nothing is left behin
 ## No hitches
 While the loading picture is up, `Fight.warm` builds everything these two fighters and this place can ever show (log, crows, traps, net, dog, ink, wave, broken pieces), makes it all visible and draws it once into a hidden target, shadows included. Shaders, pictures and shapes are then on the graphics card. Checked by counting `linkProgram`, texture and large buffer calls after the first bell.
 
+## Blows end where they land
+`Fight.stop` looks along the blade after both fighters are posed. If the end would come out behind the other's head or trunk, `rig.pull` draws the weapon back along itself: a long shaft slides through the hand, a hilt takes the arm with it. `Fight.halt` does the same for whips, chains and lines, and remembers the strike until the move is over. Only the picture changes; reach and rules do not.
+
+## Script time
+Rules, poses, cloth and effects for one step, drawing left out, processor slowed five times: 3.8 ms typical, 7.4 ms in the heavy ones (before the cloth was rewritten on flat arrays: 7.5 and 16.8). The new cloth was run beside the old one through 480 steps for each fighter and gives the same bones.
+
 ## Sound levels
 Every sound the fight can ask for was played in the running game and measured (loudest 50 ms): light blow about -14 dB, medium -11, heavy -8, heaviest -5; blade swings -22 to -14; steps -24; voices about -10; music -15 to -19 at its fullest. After the limiter sits a soft ceiling, so the sum of a hard blow, a shout and thunder never goes over full scale. Levels are measured, taste is not: nobody has listened yet.
 

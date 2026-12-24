@@ -34,3 +34,15 @@ Scored from nothing each round with the rules of the Parcade `rate` skill: whole
 | The other nine fighters, look | 9 each | – | – | 9 each |
 | Sound (measured, not heard) | – | light blade hits drowned by music and shouts, hardest blows over full scale | mix rebuilt, soft ceiling | no score |
 | Smoothness (measured, no phone) | – | props were sent to the graphics card in the middle of a fight | dress rehearsal while loading | no score |
+
+## Round 3 (versions 13 to 16, judged again from nothing)
+| What | Score before | Worst thing seen | What was done | Score after |
+|---|---|---|---|---|
+| Hit feel, contact | 8 | up close a thrust came out behind the head (4.6 % of all frames with a weapon near a body); whips and lines flew on through the one they hit | blows end where they land: the shaft slides through the hand, ropes fall, the rod bends | 9 (0.2 to 1.2 % left, for a frame at a time) |
+| Throws | 8.5 | Bourbon's hold and Sniper's throw stood still for half a second and more | the held one fights back; all 33 throws measured, longest rest a quarter of a second | 9 |
+| Camera | 8.5 | late when a body was knocked far; a front foot under the lower edge in 6 % of phone frames | it leads the falling body and gives the nearer one room; about 1 % | 9 |
+| Interface | 8.5 | on a computer the numbers lay over the chosen fighter; keyboard page cut its last button | rebuilt, both sizes looked at | 9 |
+| Effects | 8.5 | a leaf close to the lens covered a fighter | leaves and dust fade out near the lens | 9 |
+| Eleven fighters, look; six stages; endings; versus pictures; bots; balance | 9 each | – | – | 9 each |
+| Smoothness (measured, no phone) | – | cloth and hair took half of all the script's time | rewritten with the same maths: 7.5 → 3.8 ms a step on a processor slowed five times | no score |
+| Sound, music, live page, real room service | no score | see round 1 | – | no score |
