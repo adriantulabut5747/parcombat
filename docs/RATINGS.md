@@ -56,3 +56,11 @@ Scored from nothing each round with the rules of the Parcade `rate` skill: whole
 | Interface | 8.5 | on 16:9 the King's name ran into the round marks; on very wide phones a bar under the portraits; "VS" over the only fighter | fixed on five screen sizes | 9 |
 | Balance | 9 | Sniper against William 70 : 30 | William's heavy steps through a poke | 9 (26,400 fights: all 47 to 52 %, no pair beyond 65 : 35) |
 | Everything else in the list | 9 each | – | – | 9 each; sound, music, real phones, live page, real room service: no score, see round 1 |
+
+## Round 5 (version 18, judged again from nothing)
+Looked at: eleven whole figures in the light of stages they had not been judged in, 22 moves in four pictures each, six stages in the first and the last round, every screen at 844×390 and 1280×720, first lesson by thumbs, two players, sound levels, late uploads.
+| What | Score before | Worst thing seen | What was done | Score after |
+|---|---|---|---|---|
+| Camera | 8.5 | in some pairings an attacker's front foot was under the lower edge in 2 to 3.5 % of frames | the camera watches the feet and dips by what is missing | 9 (0.1 to 0.6 %) |
+| Interface | 8.5 | on a computer the winner's brow and fists touched the numbers of the result | the winner steps aside | 9 |
+| Everything else in the list | 9 each | – | – | 9 each; sound, music, real phones, live page, real room service: no score, see round 1 |
