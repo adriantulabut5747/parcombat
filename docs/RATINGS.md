@@ -22,3 +22,15 @@ Scored from nothing each round with the rules of the Parcade `rate` skill: whole
 | Sound, music | no score | levels, spectrum and form measured, never heard | – |
 | Smoothness on a phone | no score | cost measured, no phone here | – |
 | Live page, real room service | no score | not reachable from the build machine | – |
+
+## Round 2 (version 11, judged again from nothing)
+| What | Score before | Worst thing seen | What was done | Score after |
+|---|---|---|---|---|
+| The Gorge Rig | 8 | see round 1 | a landscape walked ray by ray: layered walls, pillars, pines, a waterfall, real sunrise | 9 |
+| Storm Keep | 8.5 | far towers built of big blocks that all carried the same scribble | uneven courses, stone bands, rain streaks, old plaster, moss | 9 |
+| The Five Eaves | 8.5 | the willow was a bare T with a few strings | full hanging crown, narrow leaves (from version 13) | 9 |
+| The Hush, The Kill Pit, The Great Falls | 9 each | – | – | 9 each |
+| Ken, Harry, look | 8.5 | hair on the skin ended in a saw-tooth line | fine strands of uneven length, two tones | 9 |
+| The other nine fighters, look | 9 each | – | – | 9 each |
+| Sound (measured, not heard) | – | light blade hits drowned by music and shouts, hardest blows over full scale | mix rebuilt, soft ceiling | no score |
+| Smoothness (measured, no phone) | – | props were sent to the graphics card in the middle of a fight | dress rehearsal while loading | no score |

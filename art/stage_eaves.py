@@ -88,11 +88,16 @@ def trunk(c):
 s.add(loft([(4.55, -.25, -3.05), (4.45, .5, -3.0), (4.70, 1.5, -3.1), (4.35, 2.6, -3.0), (4.7, 4.4, -3.2)], [(0, .46), (.12, .30), (.5, .24), (1, .20)], nu=18, nv=22, power=2.4), trunk, B, wrap=True, dens=.9)
 # the two old willows that lean over the ends of the bridge
 def willow(x, z, sg, seed):
-    q = np.random.default_rng(seed); top = v3(x + sg * .25, 4.35, z + .15)
-    s.add(loft([(x + sg * 1.5, W - .7, z - .7), (x + sg * 1.25, .6, z - .55), (x + sg * .85, 2.3, z - .25), top], [(0, .52), (.12, .36), (.5, .28), (1, .19)], nu=16, nv=20, power=2.4), trunk, 'set', wrap=True, dens=.8)
-    for i in range(7):
-        a = -sg * (.15 + .40 * i) if i < 6 else 0; d = v3(-sg * np.cos(a * .8) * (1 if i < 5 else -1), 0, np.sin(a * 1.7) * .55); L = q.uniform(1.3, 2.1); m = top + d * L * .5 + v3(0, .62 + .1 * (i % 3), 0); e = top + d * L + v3(0, .45, 0); s.add(loft([top - v3(0, .25, 0), m, e], [(0, .12), (.5, .070), (1, .022)], nu=9, nv=9), trunk, 'set', wrap=True, dens=.6)
-        for j in range(5): w = m + (e - m) * (j / 4.0); strands(s, w[0], w[1] + .04, w[2], 2, q.uniform(1.5, 2.8), .16, seed=seed * 10 + i * 7 + j)
+    q = np.random.default_rng(seed); top = v3(x + sg * .40, 3.55, z + .10)
+    s.add(loft([(x + sg * 1.5, W - .7, z - .7), (x + sg * 1.25, .6, z - .55), (x + sg * .85, 2.0, z - .25), top], [(0, .54), (.12, .38), (.5, .31), (1, .25)], nu=16, nv=20, power=2.4), trunk, 'set', wrap=True, dens=.8)
+    # boughs rise from the head of the trunk and arch over; from all of them the green hangs down like water
+    lim = []
+    for i in range(13):
+        a = i * 2.39996 + seed; o = .50 + .50 * q.random(); d = v3(np.cos(a) * 2.75 * o, 0, np.sin(a) * 1.25 * o); hi = 1.05 + 1.0 * (1 - o) + .30 * q.random(); m = top + d * .42 + v3(0, hi, 0); e = top + d + v3(0, hi * .50, 0); lim.append((m, e, o)); s.add(loft([top - v3(0, .42, 0), top + d * .13 + v3(0, hi * .50, 0), m, top + d * .76 + v3(0, hi * .92, 0), e], [(0, .17), (.4, .095), (.75, .040), (1, .012)], nu=7, nv=10), trunk, 'set', wrap=True, dens=.5)
+    n = 0
+    for i, (m, e, o) in enumerate(lim):
+        for j in range(9): u = .05 + .95 * (j + q.random() * .8) / 9; w = m + (e - m) * u + v3(0, .16 * np.sin(u * PI), 0); n += 1; strands(s, w[0] + q.uniform(-.24, .24), w[1] - .02, w[2] + q.uniform(-.26, .26), 1, (1.9 + 1.7 * u) * q.uniform(.70, 1.15), .05, seed=seed * 40 + n, w=.058, step=.080, fall=1.9, dens=.34, col=('#4d6038', '#435732', '#586a3c')[n % 3])
+    for i in range(26): a = q.uniform(0, TAU); o = q.random() ** .6 * .85; n += 1; strands(s, top[0] + np.cos(a) * 2.2 * o, top[1] + 1.90 - .95 * o * o + q.uniform(-.1, .1), top[2] + np.sin(a) * 1.0 * o, 1, q.uniform(1.0, 1.8), .05, seed=seed * 40 + n, w=.064, step=.085, fall=1.9, dens=.32, col='#54683c')
 willow(-7.6, -3.7, -1, 31); willow(8.3, -4.0, 1, 34)
 for a, l in ((.4, .8), (1.5, .7), (2.6, .9), (3.6, .6), (5.2, .8)): s.add(loft([(4.55, .18, -3.05), (4.55 + np.cos(a) * l * .5, .10, -3.05 + np.sin(a) * l * .4), (4.55 + np.cos(a) * l, -.06, -3.05 + np.sin(a) * l * .8)], [(0, .15), (1, .035)], nu=9, nv=8), trunk, B, wrap=True, dens=.7)
 strands(s, 4.4, 4.7, -2.95, 30, 2.7, 1.7, BC, 600); strands(s, 1.9, 4.9, -3.2, 10, 1.9, .9, BC, 650)

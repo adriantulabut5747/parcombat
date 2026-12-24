@@ -25,8 +25,14 @@ export class FightView {
     this.chars = chars; this.stage = st; const S = this.g.scene; S.add(st.root); this.V = [a, b].map((d, i) => new FighterView(d, this.L, { size: chars[i].size ?? 1, alt: alts[i] ?? 0 })); this.A = this.V.map((v, i) => new Actor(chars[i], v, i)); this.lean = [[0, 0], [0, 0]]; this.A.forEach((a, i) => { a.mate = this.A[1 - i]; }); for (const i of [0, 1]) for (const m of chars[i].moves) if (m.thr || m.cine) parted(chars[i], m, chars[1 - i], this.V[i], this.V[1 - i]); for (const v of this.V) S.add(v.mesh); for (const t of this.trails) S.add(t.mesh); S.add(this.fx.mesh); this.ropes = this.V.map((v, i) => { const r = chars[i].rope ?? {}; const q = new Rope(this.L, r.n ?? 16, r.r ?? 0.013, r.kind ?? 0, r.col); S.add(q.mesh); return q; });
     this.props = new Props(this, S); const G = st.def.grade ?? {}; const F = this.g.post.final.uniforms; F.bloom.value = G.bloom ?? 0.85; F.sat_.value = G.sat ?? 1.06; F.con.value = G.con ?? 0.22; F.lift.value.set(...(G.lift ?? [0, 0, 0])); F.gain.value.set(...(G.gain ?? [1, 1, 1])); this.sat = F.sat_.value; for (const v of this.V) v.u.uWet.value = (st.def.wet ?? 0) * 0.45; this.ready = true; this.warm();
   }
-  // compile everything once so the first blow does not stutter
-  warm() { const s = this.g.scene; for (const t of this.trails) t.mesh.visible = true; this.fx.g.instanceCount = 1; try { this.g.r.compile(s, this.g.cam); } catch { /* draws anyway */ } }
+  // a dress rehearsal behind the loading picture: everything this fight can ever show is built, sent to the card and drawn once, so nothing has to be fetched in the middle of a blow
+  warm() {
+    const { g } = this, s = g.scene, r = g.r; const was = []; this.props.stock(this.chars); this.fx.g.instanceCount = 1;
+    s.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    try { r.compile(s, g.cam); g.shadow.render(r, [...this.V.map((v) => ({ mesh: v.mesh, mat: v.dmat })), ...this.props.casters()], 0, 0.8, 0, 4); r.setRenderTarget(g.post.main); r.clear(true, true, false); r.render(s, g.cam); } catch (e) { console.warn('warm', e.message); }
+    r.setRenderTarget(null); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; }
+    for (const t of this.trails) t.mesh.visible = true;
+  }
   dispose() { if (!this.stage) return; const S = this.g.scene; S.remove(this.stage.root, this.fx.mesh); for (const v of this.V) { S.remove(v.mesh); v.dispose(); } for (const t of this.trails) { S.remove(t.mesh); t.clear(); } for (const r of this.ropes) S.remove(r.mesh); this.props.dispose(); this.stage.dispose(); this.stage = null; this.fx.p.length = 0; this.ready = false; }
   attach(sim) { this.sim = sim; this.low = 0; for (const a of this.A) a.reset(); this.cam.reset(); this.fx.p.length = 0; for (const t of this.trails) t.clear(); this.catch_ = null; this.dim = 0; this.bars = 0; this.shot = null; this.hits = 0; }
 

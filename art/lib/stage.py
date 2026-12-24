@@ -273,12 +273,12 @@ def reeds(m, x, y, z, n, h, spread, part='cloth', seed=1, col='#53663a', tip='#9
         m.add(P, (lambda j: lambda c: grass(c, col, tip, j))(i + seed), part, out=(0, .2, 1), dens=dens, **k)
         if plume and g.random() < plume: e = b + v3(0, H * .88, 0) + L; m.add(loft([e, e + v3(0, .09, 0) + L * .06, e + v3(0, .19, 0) + L * .14], [(0, .010), (.5, .017), (1, .008)], nu=6, nv=4, capa=.004, capb=.004), lambda c: fur(c, rgb('#5b4026'), rgb('#8c6a42'), .02, 5), part, wrap=True, dens=.6, **k)
 
-def strands(m, x, y, z, n, L, spread, part='cloth', seed=1, col='#4d6038', tip='#8c9a55', w=.045, wind=True, dens=.42):
+def strands(m, x, y, z, n, L, spread, part='cloth', seed=1, col='#4d6038', tip='#8c9a55', w=.045, wind=True, dens=.42, step=.045, fall=.9):
     """Hanging branches with leaves in pairs."""
     g = np.random.default_rng(seed)
     for i in range(n):
-        a = v3(x + g.uniform(-1, 1) * spread, y + g.uniform(-.2, .2), z + g.uniform(-.35, .35)); l = L * g.uniform(.55, 1.1); N = int(l / .045); q = np.linspace(0, 1, N + 1); ph = g.uniform(0, 6); cx = a[0] + .07 * np.sin(q * 5 + ph) * q; cy = a[1] - q * l; tw = g.uniform(-.7, .7); alt = np.where(np.arange(N + 1) % 2 == 0, 1.0, .12) * w * (1 - .55 * q) * np.clip(q * 8, .1, 1)
-        rows = [[(cx[j] - np.cos(tw) * alt[j], cy[j] - alt[j] * .9, a[2] - np.sin(tw) * alt[j]), (cx[j], cy[j], a[2] + .006), (cx[j] + np.cos(tw) * alt[(j + 1) % (N + 1)], cy[j] - alt[(j + 1) % (N + 1)] * .9, a[2] + np.sin(tw) * alt[(j + 1) % (N + 1)])] for j in range(N + 1)]
+        a = v3(x + g.uniform(-1, 1) * spread, y + g.uniform(-.2, .2), z + g.uniform(-.35, .35)); l = L * g.uniform(.55, 1.1); N = max(4, int(l / step)); q = np.linspace(0, 1, N + 1); ph = g.uniform(0, 6); cx = a[0] + .07 * np.sin(q * 5 + ph) * q; cy = a[1] - q * l; tw = g.uniform(-.7, .7); alt = np.where(np.arange(N + 1) % 2 == 0, 1.0, .12) * w * (1 - .55 * q) * np.clip(q * 8, .1, 1)
+        rows = [[(cx[j] - np.cos(tw) * alt[j], cy[j] - alt[j] * fall, a[2] - np.sin(tw) * alt[j]), (cx[j], cy[j], a[2] + .006), (cx[j] + np.cos(tw) * alt[(j + 1) % (N + 1)], cy[j] - alt[(j + 1) % (N + 1)] * fall, a[2] + np.sin(tw) * alt[(j + 1) % (N + 1)])] for j in range(N + 1)]
         k = dict(wind=lambda U, V: np.clip(V, 0, 1) ** 1.2 * .55) if wind and isinstance(m, Stage) else {}
         m.add(np.array(rows, float), (lambda j: lambda c: (lambda k_: (k_.paint(rgb(tip), ss(-.2, .5, fbm(c.P, 9, 3, j)) * .7), k_.paint(rgb('#2f2818'), ss(.06, .03, np.abs(c.u - .5))), k_)[2])(plain(c, col, .65)))(i + seed), part, out=(0, 0, 1), dens=dens, **k)
 

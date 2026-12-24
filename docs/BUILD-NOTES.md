@@ -73,6 +73,12 @@ search summaries plus general knowledge of the genre; all our numbers are our ow
 
 The number of textures stays the same from stage to stage (nothing is left behind). The build machine has no graphics card, so frame times on real phones are not known; the game measures its own frame time and steps the quality down or up.
 
+## No hitches
+While the loading picture is up, `Fight.warm` builds everything these two fighters and this place can ever show (log, crows, traps, net, dog, ink, wave, broken pieces), makes it all visible and draws it once into a hidden target, shadows included. Shaders, pictures and shapes are then on the graphics card. Checked by counting `linkProgram`, texture and large buffer calls after the first bell.
+
+## Sound levels
+Every sound the fight can ask for was played in the running game and measured (loudest 50 ms): light blow about -14 dB, medium -11, heavy -8, heaviest -5; blade swings -22 to -14; steps -24; voices about -10; music -15 to -19 at its fullest. After the limiter sits a soft ceiling, so the sum of a hard blow, a shout and thunder never goes over full scale. Levels are measured, taste is not: nobody has listened yet.
+
 ## Contact
 - The rules decide a hit by volumes taken from the animation; a juggled body has a taller volume than it is drawn. So that no blow lands in the air, a falling body goes to the blade or fist during the stop of the hit and is let go again (`caught` in `src/view/fight.js`). Gap between blow and body over 280 hits: half under 2 cm, nine in ten under 15 cm (before: 7 and 28).
 - Two big heads never share one place: the upper bodies lean apart, the feet stay (`room` in the same file).

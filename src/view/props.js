@@ -59,11 +59,14 @@ const BL = { transparent: true, depthWrite: false, blending: THREE.CustomBlendin
 
 // how wide and how high the net sits over a hat, a bearskin, a crown
 const NETFIT = { kalpe: [1.34, 0.12], ken: [1.30, 0.10], harry: [1.24, 0.04], emman: [1.14, 0.06], bourbon: [1.18, 0], henry: [1.10, 0.12], william: [1.10, 0.08], calli: [1.06, 0.02], mae: [1.06, 0.04], shade: [1.08, 0.04] };
+const STOCK = { crow: 12, trap: 3, wall: 1 };
 export const NEEDS = { kalpe: ['log'], shade: ['crow'], bourbon: ['wall'], emman: ['trap'], ken: ['net', 'netd'], harry: ['hook'], william: ['dog'], calli: [], sniper: [], mae: [], henry: [] };
 export class Props {
   static async load(base, tex, chars) { const need = new Set(chars.flatMap((c) => NEEDS[c.id] ?? [])); const out = {}; await Promise.all([...need].map(async (n) => { out[n] = await loadProp(n, base, Props.v ?? '', tex > 1024 ? 1024 : 512); })); Props.data = { ...(Props.data ?? {}), ...out }; return out; }
   constructor(F, scene) { this.F = F; this.scene = scene; this.group = new THREE.Group(); scene.add(this.group); this.pool = {}; this.crows = []; this.t = 0; this.ink = []; this.wave = null; this.wet = (F.stage.def.wet ?? 0) * 0.45; this.lines = []; }
   get(n, i) { const p = (this.pool[n] ??= []); while (p.length <= i) { const q = new Piece(Props.data[n], this.F.L, this.wet); this.group.add(q.mesh); p.push(q); } return p[i]; }
+  // one of each thing these two can bring along, made before the fight and kept out of sight
+  stock(chars) { for (const c of chars) { for (const n of NEEDS[c.id] ?? []) for (let i = 0; i < (STOCK[n] ?? 1); i++) { const p = this.get(n, i); p.put(0, 0, 0); p.mesh.visible = false; } if (c.id === 'calli') for (const i of [0, 1]) this.mkInk(i).visible = false; if (c.id === 'henry') this.mkWave().visible = false; } }
   mkInk(i) { if (!this.ink[i]) { const g = new THREE.PlaneGeometry(2, 2); g.rotateX(-PI / 2); const m = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: DVS, fragmentShader: DFS, uniforms: { ...this.F.L, uK: { value: 0 }, uSeed: { value: i * 3.7 }, uEnd: { value: 0 } }, ...BL })); m.renderOrder = 2; m.frustumCulled = false; this.group.add(m); this.ink[i] = m; } return this.ink[i]; }
   mkWave() { if (!this.wave) { const g = waveGeo(); this.wave = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: WVS, fragmentShader: WFS, uniforms: { ...this.F.L, uK: { value: 0 }, uEnd: { value: 0 } }, side: THREE.DoubleSide, ...BL, depthWrite: true })); this.wave.frustumCulled = false; this.wave.renderOrder = 4; this.group.add(this.wave); } return this.wave; }
 

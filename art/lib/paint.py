@@ -224,6 +224,13 @@ def straw(c, col='#8a7347', rows=0.017, reeds=0.0055, seed=7):
     return M(c, base, h, 0.78 - 0.1 * reed, 0, 0, 0.2)
 
 
+def scalp(k, c, az, el, front, low, col, hi, seed=0, ear=None):
+    """Hair growing out of the skin of a head: fine strands of uneven length at the edge, two tones, a little relief. front: how far round it starts, low: how far down it goes, ear=(az, el) left bare."""
+    from .noise import fbm
+    a = np.abs(az); s = np.sign(az) * 3; u, v = a * .95 - el * .30, a * .30 + el * .95; n = fbm(np.stack([u * 80, v * 7, s], -1).astype(np.float32), 1, 3, seed); f = fbm(np.stack([u * 230, v * 15, s], -1).astype(np.float32), 1, 2, seed + 1); d = np.minimum(a - front, el - low - .05 * np.sin(a * 5))
+    if ear: d = np.minimum(d, np.hypot((a - ear[0]) / .20, (el - ear[1]) / .24) * .3 - .20)
+    w = ss(-.020, .050, d + .080 * n + .035 * f); m = np.clip(.42 + 1.0 * n + .8 * f, 0, 1)[..., None]; k.col = k.col * (1 - w[..., None]) + (rgb(col) * (1 - m) + rgb(hi) * m) * w[..., None]; k.h += w * (.0006 + .0010 * n + .0006 * f); k.rough = k.rough * (1 - w) + .62 * w; return k
+
 def hair(c, col, hi=None, strand=0.004, seed=8, rough=0.50, clump=0.03, flow=0.0):
     """Hair combed down the chart: clumps, strands, a soft ring of shine painted in."""
     x = c.x + fbm(np.stack([c.x * 3, c.y * 2, c.x * 0], -1), 1.5, 2, seed) * 0.02 + flow * c.y
