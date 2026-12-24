@@ -30,7 +30,7 @@ How things are built and why: `docs/BUILD-NOTES.md`. Scores per round: `docs/RAT
 
 ## Hit feel
 - [x] Freeze on hit, scaled by weight; camera kick; body bends where hit
-- [~] Sparks, dust, water / mud / cloth bits by stage, weapon trails
+- [x] Sparks, dust, water / mud / cloth bits by stage, weapon trails
 - [x] Fist, blade or foot really touches (hit volumes come from the animation)
 - [~] Deep layered sound per weight and per weapon (levels and spectrum measured; nobody has listened yet)
 - [x] Slow last blow, KO camera
@@ -67,10 +67,10 @@ How things are built and why: `docs/BUILD-NOTES.md`. Scores per round: `docs/RAT
 - [x] 6 The Great Falls: palace, gold, white water
 
 ## Look and camera
-- [~] Stitched cloth, worn leather, scratched iron, wet skin, rim light, real shadows
-- [~] Camera breathes, closes in on big hits, never through a wall, nothing covers a fighter
-- [~] Bloom, grade, vignette tuned per stage
-- [~] Fighters always stand off the background
+- [x] Stitched cloth, worn leather, scratched iron, wet skin, rim light, real shadows
+- [x] Camera breathes, closes in on big hits, never through a wall, nothing covers a fighter
+- [x] Bloom, grade, vignette tuned per stage
+- [x] Fighters always stand off the background
 
 ## Modes
 - [x] Arcade: 8 fights, King Henry last, an ending for each of the 11
@@ -83,7 +83,7 @@ How things are built and why: `docs/BUILD-NOTES.md`. Scores per round: `docs/RAT
 ## Bots
 - [x] Block, punish, throw, break throws, juggle, mix, change plans, make mistakes, never read buttons
 - [x] 4 levels that feel different
-- [x] Thousands of bot matches, every fighter near even (47–52 %); the widest single pair is 70 : 30 in matches, about 61 : 39 in rounds, numbers in `docs/BALANCE.md`
+- [x] Thousands of bot matches, every fighter near even (48–52 %), numbers in `docs/BALANCE.md`
 
 ## Online
 - [x] Rollback over WebRTC, both sides always agree (checksums)
@@ -98,9 +98,9 @@ How things are built and why: `docs/BUILD-NOTES.md`. Scores per round: `docs/RAT
 - [x] Two players: keyboard halves, pads
 
 ## Screens
-- [~] Loading · home · 3D select · stage select · versus · fight · results · move list · settings · pause
-- [~] Metal, gold and paper, own typeface, own icons
-- [~] Turn-your-phone screen, safe areas, no text over fighters
+- [x] Loading · home · 3D select · stage select · versus · fight · results · move list · settings · pause
+- [x] Metal, gold and paper, own typeface, own icons
+- [x] Turn-your-phone screen, safe areas, no text over fighters
 
 ## Sound
 - [~] Every action has a sound; weight in the low end; no beeps
@@ -110,8 +110,8 @@ How things are built and why: `docs/BUILD-NOTES.md`. Scores per round: `docs/RAT
 
 ## Smooth
 - [x] Quality steps down and up by itself
-- [~] Small first download; fighters and stages load when needed; loading never looks frozen
-- [ ] Draw calls, triangles, texture memory measured and noted
+- [x] Small first download; fighters and stages load when needed; loading never looks frozen
+- [x] Draw calls, triangles, texture memory measured and noted (`docs/BUILD-NOTES.md`)
 - [~] No hitches: shaders and textures warmed before the fight (no graphics card on the build machine, so frame times on real phones are unknown)
 - [x] Lost graphics context handled, tab hidden handled
 
@@ -126,5 +126,5 @@ How things are built and why: `docs/BUILD-NOTES.md`. Scores per round: `docs/RAT
 
 ## Needs the owner
 - [ ] Live pass: every mode once on the live address, phone size and computer size
-- [ ] Repo public and Pages on
+- [x] Repo public and Pages on
 - [ ] Allow adriantulabut5747.github.io (and the Supabase host) so the live game can be checked

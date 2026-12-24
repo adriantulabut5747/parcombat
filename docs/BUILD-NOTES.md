@@ -63,3 +63,18 @@ search summaries plus general knowledge of the genre; all our numbers are our ow
 
 ## Endings
 - Three pictures and three lines for each of the eleven, played by the real fighters in the real stages: the terrace after the last fight, a close look, and the place they went back to.
+
+## What a picture costs (measured in the running game, shadows and reflections included)
+| Quality | Draw calls | Triangles | Texture memory | First download (home screen) |
+|---|---|---|---|---|
+| 0, weak phone | 23–28 | 196–249 k | ~40 MB | 1.5 MB |
+| 1, usual phone | 25–36 | 266–383 k | ~160 MB | 2.3 MB |
+| 3, best | 29–49 | 320–490 k | ~228 MB | 2.3 MB |
+
+The number of textures stays the same from stage to stage (nothing is left behind). The build machine has no graphics card, so frame times on real phones are not known; the game measures its own frame time and steps the quality down or up.
+
+## Contact
+- The rules decide a hit by volumes taken from the animation; a juggled body has a taller volume than it is drawn. So that no blow lands in the air, a falling body goes to the blade or fist during the stop of the hit and is let go again (`caught` in `src/view/fight.js`). Gap between blow and body over 280 hits: half under 2 cm, nine in ten under 15 cm (before: 7 and 28).
+- Two big heads never share one place: the upper bodies lean apart, the feet stay (`room` in the same file).
+- A blow on its way never carries its owner past the other body (`ahead` in `src/sim/sim.js`).
+

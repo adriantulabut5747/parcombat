@@ -6,35 +6,35 @@ Last batch: **6,600 whole matches**, no changes after it. With 1,200 matches eac
 
 | Fighter | Wins |
 |---|---|
-| Kalpe | 50% |
-| Shade | 47% |
-| Mae | 50% |
+| Kalpe | 51% |
+| Shade | 48% |
+| Mae | 52% |
 | Bourbon | 49% |
-| Emman | 49% |
+| Emman | 51% |
 | Ken | 51% |
-| Harry | 49% |
-| William | 51% |
-| Calli | 50% |
-| Sniper | 51% |
-| Henry | 52% |
+| Harry | 50% |
+| William | 48% |
+| Calli | 49% |
+| Sniper | 50% |
+| Henry | 51% |
 
 ## Who beats whom (row against column, percent)
 
 | | Kalpe | Shade | Mae | Bourbon | Emman | Ken | Harry | William | Calli | Sniper | Henry |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **Kalpe** | - | 53 | 50 | 51 | 48 | 48 | 53 | 53 | 48 | 54 | 44 |
-| **Shade** | 48 | - | 43 | 38 | 44 | 38 | 56 | 43 | 43 | 51 | 63 |
-| **Mae** | 50 | 57 | - | 35 | 50 | 56 | 48 | 46 | 61 | 47 | 48 |
-| **Bourbon** | 49 | 62 | 65 | - | 56 | 32 | 47 | 30 | 48 | 53 | 50 |
-| **Emman** | 52 | 56 | 50 | 44 | - | 53 | 48 | 47 | 57 | 46 | 43 |
-| **Ken** | 53 | 62 | 44 | 68 | 48 | - | 50 | 52 | 44 | 45 | 45 |
-| **Harry** | 47 | 44 | 52 | 53 | 53 | 50 | - | 46 | 55 | 48 | 44 |
-| **William** | 47 | 58 | 54 | 70 | 53 | 48 | 54 | - | 44 | 37 | 48 |
-| **Calli** | 53 | 57 | 39 | 53 | 43 | 56 | 45 | 56 | - | 51 | 53 |
-| **Sniper** | 46 | 49 | 53 | 47 | 54 | 55 | 52 | 63 | 49 | - | 43 |
-| **Henry** | 56 | 37 | 53 | 50 | 57 | 55 | 56 | 53 | 48 | 58 | - |
+| **Kalpe** | - | 48 | 45 | 51 | 42 | 54 | 64 | 45 | 50 | 63 | 52 |
+| **Shade** | 52 | - | 48 | 39 | 47 | 44 | 53 | 38 | 40 | 58 | 58 |
+| **Mae** | 55 | 52 | - | 41 | 52 | 53 | 48 | 62 | 60 | 49 | 50 |
+| **Bourbon** | 49 | 61 | 59 | - | 58 | 39 | 40 | 48 | 50 | 48 | 42 |
+| **Emman** | 58 | 53 | 48 | 42 | - | 51 | 50 | 44 | 61 | 53 | 53 |
+| **Ken** | 46 | 56 | 47 | 61 | 49 | - | 44 | 51 | 53 | 51 | 50 |
+| **Harry** | 36 | 47 | 52 | 60 | 50 | 56 | - | 49 | 45 | 52 | 51 |
+| **William** | 55 | 63 | 38 | 53 | 56 | 49 | 51 | - | 43 | 30 | 39 |
+| **Calli** | 50 | 60 | 40 | 50 | 39 | 47 | 55 | 57 | - | 48 | 47 |
+| **Sniper** | 38 | 43 | 51 | 53 | 47 | 49 | 48 | 70 | 52 | - | 46 |
+| **Henry** | 48 | 42 | 50 | 58 | 47 | 50 | 49 | 61 | 53 | 54 | - |
 
-Widest pairs: William against Bourbon (70 : 30), Ken against Bourbon (68 : 32), Bourbon against Mae (65 : 35), Shade against Henry (63 : 37). These are whole matches to three rounds, which make a small edge look big: 70 : 30 in matches is about 61 : 39 in single rounds. William and Ken are quick enough up close to stop the slow hermit; he in turn outlasts Mae. King Henry was once 28 : 72 against Shade; it turned out his body was 12% wider than everybody else's, so quick blades reached him early.
+Widest pairs: Sniper against William (70 : 30), Kalpe against Harry (64 : 36), William against Shade (63 : 37), Kalpe against Sniper (63 : 37). These are whole matches to three rounds, which make a small edge look big: 70 : 30 in matches is about 61 : 39 in single rounds. The long thin blade keeps William's short tools away; that is meant. Shade against King Henry was once 76 : 24: half her damage there came from running attacks and Vanish, which the slow King cannot stop in time, so those three blows were made lighter and easier to punish.
 
 ## Checks
 - No endless combos: a combo is worth less with every hit and ends by rule; the longest the finder knows are in `src/gen/combos.json`.

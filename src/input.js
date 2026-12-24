@@ -48,6 +48,7 @@ export class Touch {
     let best = null, bd = 1e9; for (const k of ['fast', 'heavy', 'low', 'grab', 'skill', 'finisher']) { if (k === 'finisher' && !this.fin) continue; const [bx, by, r] = this.at(k, w, h); const d = Math.hypot(x - bx, y - by) - r; if (d < bd) { bd = d; best = [k, r]; } } if (best && bd < best[1] * 0.42 && !(was?.pad)) return { k: best[0], m: BIT[best[0]] }; return null;
   }
   sum() { let m = 0; for (const z of this.f.values()) m |= z.m; const d = m & ~this.input.touch; this.input.touch = m; this.input.lat[0] |= d; if (d && this.vib) navigator.vibrate?.(8); for (const k of ['fast', 'heavy', 'low', 'grab', 'skill', 'finisher']) this.el[k].classList.toggle('on', !!(m & BIT[k])); const p = this.el.pad.children; [[1, B.L], [2, B.R], [3, B.D], [4, B.U], [5, B.V]].forEach(([i, b]) => p[i].classList.toggle('on', !!(m & b))); }
+  done() { this.edit = false; this.onsel = this.sel = null; this.fin = 0; this.root.onpointerdown = this.root.onpointerup = this.root.onpointermove = null; this.root.classList.remove('edit'); this.el.finisher.classList.remove('ready'); for (const k in this.el) this.el[k].classList.remove('sel'); }
   show(on) { this.live = on; this.root.classList.toggle('show', on || !!this.edit); if (!on) { this.f.clear(); this.input.touch = 0; this.sum(); } }
   scene(on) { if (on !== this.sc) { this.sc = on; this.root.classList.toggle('scene', on); } } // while a scene plays the buttons step back, but still answer
   hero(id, icon) { this.el.skill.querySelector('span').innerHTML = icon(id); }
