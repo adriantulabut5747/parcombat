@@ -2,7 +2,7 @@
 // own numbers: x0-x2 where the rope's end flies, x3 how much of it shows
 import { fighter, pose, part, mv, ks } from './kit.js';
 const st = pose(null, part('p-.02,-.13,0 b-18,15,0 c-2,10,0 h2,-10,0 rk0 lk0 rh.38,-.08,.20 re-.4,-.9,.7 lh.30,-.16,-.22 le-.4,-.9,-.8 rf-.28,.18,-44,0,0 lf.22,-.16,10,0,0 g.25,1 kr.06 kl.06 *focus'));
-export default fighter({ lunge: {fF: 0.25, H: 0.2, fH: 0.25, rH: 0.4, bL: 0.3, F: 0.1, dF: 0.2, wF: 0.2, wH: 0.2},
+export default fighter({ lunge: {rL: 0.25, fF: 0.25, H: 0.2, fH: 0.25, rH: 0.4, bL: 0.3, F: 0.1, dF: 0.2, wF: 0.2, wH: 0.2},
   id: 'ken', name: 'Ken', title: 'The Trapper', hp: 184, walkF: 0.029, walkB: 0.024, run: 0.060, dash: { len: 16, dist: 1.02 }, bdash: { len: 21, dist: 0.92 }, step: { len: 21, dist: 0.95 }, cd: 12, hipOff: 0.65, st, glow: [1, 0.8, 0.45], spark: [1, 0.85, 0.6], hgt: 1.05, rope: { from: 'handR', kind: 1, r: 0.017, n: 20, slack: 1.1, col: [0.42, 0.29, 0.15] },
   style: { weight: 1.15, loose: 0.95, walk: 1.35, stride: 0.95, look: -8 },
   crouch: part('p-.02,-.37,0 b-20,28,0 c-2,18,0 h2,-24,0 rh.36,-.16,.22 lh.30,-.22,-.22 rf-.29,.20,-48,0,30 lf.23,-.17,10,0,0'),

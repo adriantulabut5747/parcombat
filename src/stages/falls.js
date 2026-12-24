@@ -1,0 +1,30 @@
+// The Great Falls, alive: a river going over the edge, spray in the sun, fish that spout; in the last round the gates are opened and the evening comes in gold.
+import { C } from '../view/fx.js';
+import { falls, mist, rays, motes, water, tip, lerp, mix3 } from './live.js';
+export default {
+  name: 'The Great Falls', place: "King Henry's terrace", half: 6.0, depth: 1.45, wet: 0.50, rain: 0, floor: 'stone', step: 'wet', music: 'falls', amb: 'falls', wall: 'stone', dust: [0.72, 0.74, 0.72], chip: [0.80, 0.78, 0.70],
+  light: { uKeyDir: [0.52, 0.66, 0.54], uKeyCol: [3.0, 2.60, 1.98], uSky: [0.34, 0.42, 0.48], uGround: [0.26, 0.23, 0.18], uSide: [0.05, 0.06, 0.07], uRimDir: [0.62, 0.40, -0.68], uRimCol: [4.6, 3.5, 2.0], uRim2Dir: [-0.62, 0.34, -0.70], uRim2Col: [1.5, 2.1, 2.5], uFogCol: [0.60, 0.68, 0.67], uFog: [10, 0.006, 1.0, 0.1], uExpo: 0.92, uEnvK: 1.0, uFlashCol: [1.6, 1.6, 1.6], uFlashDir: [0, 0.9, -0.3] },
+  grade: { lift: [0.004, 0.006, 0.008], gain: [1.02, 1.0, 0.97], bloom: 0.85, sat: 1.08, con: 0.24 },
+  setup(s) {
+    s.flow = { value: 0.45 }; const o = { flow: s.flow, lit: [0.93, 0.96, 0.95], deep: [0.33, 0.50, 0.54], fog: [0.72, 0.78, 0.76], fogK: 0.006 };
+    s.far = falls(s, [[0, 3.1, -12, -64.0, 17, 1.3, 1.5, 2.4, 1.0], [-10.5, 2.0, -12, -64.5, 4.5, 4.1, 1.5, 1.8, 0.95], [10.8, 2.0, -12, -64.5, 4.8, 7.7, 1.5, 1.8, 0.95], [-14.6, 7.4, -10, -23.5, 4.4, 2.2, 1.0, 1.2, 0.93], [15.4, 8.0, -10, -24.5, 5.0, 5.6, 1.0, 1.2, 0.97], [-20.5, 6.0, -10, -25.5, 2.2, 9.1, 1.0, 0.9, 0.9], [21.6, 6.4, -10, -26.5, 2.4, 3.3, 1.0, 0.9, 0.93], [-8.4, -3.0, -14, -40, 3.0, 6.2, 1.1, 0.8, 0.9]], o);
+    s.pool = water(s, { y: -4.2, z1: -4, z0: -62, x0: -60, x1: 60, ripple: 0.8, deep: [0.05, 0.13, 0.14], far: 26, spec: 0.6, foam: 1.0, run: [0.0, 0.9] });
+    s.mist = mist(s, [[0, -2.8, -58, 46, 8, 0.75, 0.05], [-13, -3.4, -21, 18, 6, 0.55, 0.07], [14, -3.4, -22, 18, 6, 0.55, -0.06], [0, -2.2, -14, 40, 4, 0.40, 0.06], [-3, -0.6, -4.4, 16, 1.6, 0.22, 0.12], [4, -0.6, -4.8, 18, 1.8, 0.22, -0.10]], [0.86, 0.90, 0.88]);
+    s.spd = { value: 1 }; s.spray = motes(s, { n: 90, box: [-8, 8, -0.4, 4.2, -4.6, 2.0], size: 0.012, col: [0.75, 0.80, 0.80], vel: [0.10, 0.06, 0.04], sway: 0.35 }); s.ray = rays(s, [[5.5, 6.4, 1.6, -0.3, -2.6, 0.8, 2.0, 0.26], [7.5, 6.4, 3.8, -0.3, -3.2, 0.7, 1.8, 0.22], [3.6, 6.6, -0.8, -0.3, -3.0, 0.6, 1.7, 0.20]], [1.0, 0.80, 0.46]); s.jet = falls(s, [[-6.5, 1.25, 0.02, -1.35, 0.9, 1.7, 1.2, 0.0, 1.0], [6.5, 1.25, 0.02, -1.25, 0.9, 5.2, 1.2, 0.0, 1.0]], { flow: { value: 0.9 }, lit: [0.95, 0.98, 0.98], deep: [0.45, 0.60, 0.62], fogK: 0 }); s.jet.visible = false;
+    s.k = 0; s.down = {}; s.shared.uWind.value = 0.7;
+  },
+  update(s, dt, sim, F) {
+    const last = sim?.S.last ? 1 : 0; const t = s.time; s.k += (last - s.k) * 0.010 * dt; const e = s.k * s.k * (3 - 2 * s.k), L = s.L; s.flow.value = 0.45 + 0.50 * e; s.shared.uWetF.value = 0.50 + 0.48 * e; s.shared.uRain.value = 0.55 * e; s.shared.uWind.value = 0.65 + 0.25 * Math.sin(t * 0.5) + 0.35 * e; const B = s.bt;
+    B.uBT.value.setRGB(...mix3([1, 1, 1], [1.02, 0.70, 0.42], e)); s.shared.uLT.value.setRGB(...mix3([1, 1, 1], [1.05, 0.72, 0.45], e)); s.far.material.uniforms.uLit.value.setRGB(...mix3([0.93, 0.96, 0.95], [1.02, 0.76, 0.50], e)); s.far.material.uniforms.uDeep.value.setRGB(...mix3([0.33, 0.50, 0.54], [0.36, 0.33, 0.30], e)); s.far.material.uniforms.uFogC.value.setRGB(...mix3([0.72, 0.78, 0.76], [0.90, 0.66, 0.42], e)); s.mist.material.uniforms.uC.value.setRGB(...mix3([0.86, 0.90, 0.88], [0.98, 0.72, 0.48], e)); s.mist.material.uniforms.uK.value = 1 + 0.35 * e; s.ray.material.uniforms.uK.value = 1 + 1.3 * e;
+    L.uKeyCol.value.setRGB(...mix3([3.0, 2.6, 1.98], [3.1, 2.05, 1.15], e)); L.uKeyDir.value.set(lerp(0.52, 0.66, e), lerp(0.66, 0.46, e), 0.54).normalize(); L.uSky.value.setRGB(...mix3([0.34, 0.42, 0.48], [0.34, 0.30, 0.30], e)); L.uRimCol.value.setRGB(...mix3([4.6, 3.5, 2.0], [6.6, 3.7, 1.35], e)); L.uFogCol.value.setRGB(...mix3([0.60, 0.68, 0.67], [0.72, 0.52, 0.34], e));
+    if (F) { // the fish spout, the river comes over the sill
+      for (const q of s.meta.spout) if (Math.random() < 0.85 * dt) for (let i = 0; i < 2; i++) F.fx.add({ c: C.DROP, x: q[0], y: q[1], z: q[2] + 0.02, vx: q[3] * (0.022 + 0.012 * e) + (Math.random() - 0.5) * 0.004, vy: 0.016 + Math.random() * 0.004, vz: 0.003 + Math.random() * 0.004, g: 0.0016, s: 0.016 + Math.random() * 0.016, st: 1.4, col: [0.85, 0.92, 0.94], a: 0.75, l: 44 });
+      for (const n of ['L', 'R']) { const q = s.down[n]; if (!q) continue; q.t += dt; const d = n === 'L' ? 1 : -1; if (Math.random() < 0.9 * dt) for (let i = 0; i < 3; i++) F.fx.add({ c: C.DROP, x: -6.45 * d, y: 1.25 - Math.random() * 0.3, z: -1.3 + (Math.random() - 0.5) * 0.7, vx: d * (0.02 + Math.random() * 0.03), vy: 0.008 * Math.random(), vz: (Math.random() - 0.4) * 0.012, g: 0.0035, s: 0.02 + Math.random() * 0.03, st: 1.6, col: [0.88, 0.94, 0.95], a: 0.8, l: 26 }); if (Math.random() < 0.12 * dt) F.fx.splash(-6.0 * d + Math.random() * 0.6 * d, -1.3 + (Math.random() - 0.5), 0.7); }
+      if (e > 0.2 && Math.random() < 0.3 * dt) F.fx.add({ c: C.RING, x: (Math.random() - 0.5) * 10, y: 0.012, z: -2.2 + Math.random() * 4, s: 0.04, gs: 0.010, col: [0.75, 0.62, 0.46], a: 0.35 * e, l: 24, glow: 1, m: 2 });
+    }
+  },
+  event(s, e, F) {
+    if (e.k === 'splat' && !e.ent) { const n = e.dir < 0 ? 'L' : 'R'; if (!s.down[n]) { s.down[n] = { t: 0 }; s.parts['urn' + n].visible = false; s.parts['pan' + n].visible = false; s.jet.visible = true; F.fx.chips(e.x + e.dir * 0.1, 0.9, -2.0, -e.dir, 34, [0.82, 0.78, 0.66], 0.06, 0.07); F.fx.chips(e.x + e.dir * 0.2, 1.4, -1.3, -e.dir, 26, [0.24, 0.38, 0.34], 0.06, 0.05); F.sound('tiles', { x: e.x }); F.sound('splash', { x: e.x }); s.jet.geometry.setDrawRange(0, Infinity); const A = s.jet.geometry.attributes.iB; for (const [i, m] of [[0, 'L'], [1, 'R']]) A.array[i * 4] = s.down[m] ? 0.9 : 0.0001; A.needsUpdate = true; } }
+    if (e.k === 'round' && e.n === 1) { for (const n of ['L', 'R']) { s.parts['urn' + n].visible = true; s.parts['pan' + n].visible = true; } s.down = {}; s.jet.visible = false; }
+  },
+};

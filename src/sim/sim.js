@@ -124,7 +124,7 @@ export class Sim {
         if (s.p[0].wins >= env.rounds || s.p[1].wins >= env.rounds) { s.ph = PH.MATCH; s.pt = 0; const w = s.p[0].wins >= env.rounds ? 0 : 1; s.win = w; this.emit('match', { who: w }); } else this.newRound(false);
       }
     }
-    if (s.ph === PH.BREAK) { if (s.pt >= 96) { s.ph = PH.FIGHT; s.pt = 0; } }
+    if (s.ph === PH.BREAK) { if (s.pt === 34) { const i = s.p[0].act === A.AIR && (s.gate === 1 ? s.p[0].x > s.p[1].x : s.p[0].x < s.p[1].x) ? 0 : 1; this.below(s.p[i], s.p[1 - i], s.gate === 1 ? 1 : -1); } if (s.pt >= 120) { s.ph = PH.FIGHT; s.pt = 0; } }
   }
 
   // ---- what a fighter does this step
@@ -295,7 +295,7 @@ export class Sim {
     if (f.pvx || f.pvz) { f.x += f.pvx; f.z += f.pvz; f.pvx *= 0.80; f.pvz *= 0.80; if (abs(f.pvx) < 0.001) f.pvx = 0; if (abs(f.pvz) < 0.001) f.pvz = 0; }
     if (a === A.AIR) {
       f.vy -= GRAV * (1 + 0.055 * f.jug); f.y += f.vy; f.x += f.vx; f.z += f.vz;
-      if (f.y <= 0) {
+      if (f.y <= 0 && !(s.ph === PH.BREAK && s.pt < 34)) {
         f.y = 0; const hard = f.vy < -0.1 || f.slam === 2;
         if (f.slam === 2) { f.slam = 3; f.vy = 0.105; f.vx *= 0.35; f.vz = 0; f.y = 0.01; f.t = 0; f.hk = HK.SL; this.emit('land', { who: this.ix(f), x: f.x, z: f.z, hard: 2 }); }
         else { this.emit('land', { who: this.ix(f), x: f.x, z: f.z, hard: hard ? 1 : 0 }); f.act = A.DOWN; f.t = 0; f.stun = 22; f.gk = f.hk === HK.L2 || f.hk === HK.SP ? 1 : 0; f.pvx = f.vx * 0.6; f.vx = f.vy = f.vz = 0; }
@@ -307,7 +307,7 @@ export class Sim {
   curve(dist, len, t) { if (t > len || len < 1) return 0; const a = (t - 1) / len, b = t / len; const e = (q) => 1 - (1 - q) * (1 - q) * (1 - q * 0.4); return dist * (e(b) - e(a)); }
 
   walls(f, o) {
-    const g = this.env.stage; const H = this.half; const s = this.S; const d = g.depth ?? 1.5;
+    const g = this.env.stage; const H = this.half; const s = this.S; const d = g.depth ?? 1.5; if (s.ph === PH.BREAK && s.pt < 34 && f.act === A.AIR) return;
     if (f.z > d) f.z = d; if (f.z < -d) f.z = -d;
     let hitx = 0; if (f.x > H) { f.x = H; hitx = 1; } else if (f.x < -H) { f.x = -H; hitx = -1; }
     // a raised wall of earth holds like the edge does
@@ -321,11 +321,14 @@ export class Sim {
     } else { if (f.act === A.AIR) f.vx = 0; f.pvx = 0; }
     if (f.hp <= 0 && f.act === A.AIR && into > 0.05) { this.emit('splat', { who: this.ix(f), x: f.x + hitx * 0.2, y: 1 + f.y, z: f.z, dir: hitx, ko: 1 }); f.vx = -hitx * 0.008; }
   }
-  // the railing gives way: the fight goes on below
+  // the railing gives way: over the edge first, and then the fight goes on below
   breakWall(f, o, dir) {
-    const s = this.S; s.gate = 1; s.part = 1; s.ph = PH.BREAK; s.pt = 0; this.hurt(f, o, 10, 1); for (const e of s.e) { for (const k in e) e[k] = 0; }
-    this.emit('gate', { who: this.ix(f), dir, x: f.x, z: f.z }); s.freeze = 8;
-    f.x = dir * 0.6; f.z = 0; f.act = A.AIR; f.t = 0; f.y = 3.2; f.vy = 0; f.vx = dir * 0.004; f.vz = 0; f.jug = JUGMAX; f.hk = HK.KB; o.x = f.x - dir * 1.7; o.z = 0; this.set(o, A.IDLE); o.y = 0; o.side = dir; o.fx = dir; o.fz = 0; f.side = -dir; f.fx = -dir; f.fz = 0;
+    const s = this.S; s.gate = dir > 0 ? 1 : 2; s.ph = PH.BREAK; s.pt = 0; this.hurt(f, o, 10, 1); for (const e of s.e) { for (const k in e) e[k] = 0; }
+    this.emit('gate', { who: this.ix(f), dir, x: f.x, z: f.z, y: f.y }); s.freeze = 9; f.vx = dir * 0.085; f.vz = 0; f.vy = max(f.vy, 0.055); f.jug = 0; f.slam = 0; f.hk = HK.KB; f.act = A.AIR; f.t = 0; o.net = 0; if (o.act !== A.ATK) this.set(o, A.IDLE);
+  }
+  below(f, o, dir) {
+    const s = this.S; s.part = 1; for (const q of s.p) { q.hid = 0; q.net = 0; q.pvx = q.pvz = 0; }
+    f.x = dir * 0.6; f.z = 0; f.act = A.AIR; f.t = 0; f.y = 3.4; f.vy = -0.02; f.vx = dir * 0.004; f.vz = 0; f.jug = JUGMAX; f.slam = 0; f.hk = HK.KB; this.set(o, A.IDLE); o.x = f.x - dir * 1.9; o.z = 0; o.y = 0; o.side = dir; o.fx = dir; o.fz = 0; f.side = -dir; f.fx = -dir; f.fz = 0; this.emit('below', { who: this.ix(f), dir });
   }
 
   // the pair turns slowly back to a clean side view; everything about them turns together, so nothing between them changes

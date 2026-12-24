@@ -31,3 +31,22 @@ search summaries plus general knowledge of the genre; all our numbers are our ow
 - Crouch blocks lows by itself; back blocks highs and mids. Easier on a phone, same depth.
 - Skill runs on a cooldown ring, not a meter: one thing to read. Fury (under 25% health) gives +10% damage and one finisher per match round.
 - Sidestep: up goes into the screen, double-tap down comes out.
+- Fighters are mirrored by side, so the chest always faces the camera and the weapon hand is always seen.
+- Numbers: the floor is about 12 metres long and 3 deep, fighters start 2.2 metres apart, health is about 158 to 200 by weight.
+- Ken fights with bare hands and thrown rope, so nobody shares a weapon. The Sniper aims his blade like a rifle and has no gun. Henry holds the trident upright and is dressed in Parcademy's black and gold.
+- Fighters follow the painted heroes of Parcade: same silhouettes, same colours, same tiny eyes.
+
+## Stages
+- Everything near is one painted atlas with light baked in Cycles. Everything far is one wide painting, rendered once with haze, real leaves and its own light. What moves is drawn live: flames, water, mist, rays, lanterns, crocodiles, falling water.
+- Wet floors get a mirror pass; phones on "low" skip it.
+- The Hush: candles go out one crowd after another in the last round and the moon takes over. The Five Eaves: the bridge gate breaks once per match and the fight goes on at the bank. The Kill Pit: the sun goes, the fires stay. The Gorge Rig: the sun comes up and a rope snaps. The Great Falls: the gates open and evening comes.
+- `STEPS=p python3 art/stage_x.py` redoes only the far painting. `Q=.4` is a fast draft.
+
+## Online
+- The room code is five letters without I and O. The channel is `parcombat-CODE`; it only carries greetings, the WebRTC handshake, and buttons when no direct road opens.
+- Both sides run the whole fight. Buttons get 2 frames of delay, wrong guesses are replayed up to 9 frames back (20 on the shared line). Every 90 frames both compare a checksum; if they ever differ, the one who opened the room sends its state.
+- Only STUN, no relay server: a TURN server costs money. The shared channel is the fallback, 10 bundles a second each, 5 frames of delay, shown under the clock.
+- A dropped player has 30 seconds. A reloaded page finds its way back into the same fight by itself.
+
+## Endings
+- Three pictures and three lines for each of the eleven, played by the real fighters in the real stages: the terrace after the last fight, a close look, and the place they went back to.

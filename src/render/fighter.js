@@ -29,7 +29,7 @@ export function loadFighter(name, texMax = 2048, onprog) {
     const base = `${loadFighter.base}assets/f/${name}/`; const v = loadFighter.v; let done = 0; const tick = (x) => { done++; onprog?.(done / 4); return x; };
     const [mesh, a, n, m] = await Promise.all([
       fetch(base + 'mesh.bin' + v).then((r) => { if (!r.ok) throw new Error('no ' + name); return r.arrayBuffer(); }).then(inflate).then(unpack).then(tick),
-      loadTexture(base + 'a.webp' + v, true, texMax).then(tick), loadTexture(base + 'n.webp' + v, false, texMax).then(tick), loadTexture(base + 'm.webp' + v, false, texMax / 2).then(tick)]);
+      loadTexture(base + (texMax <= 1024 ? 'a-s.webp' : 'a.webp') + v, true, texMax).then(tick), loadTexture(base + (texMax <= 1024 ? 'n-s.webp' : 'n.webp') + v, false, texMax).then(tick), loadTexture(base + 'm.webp' + v, false, texMax / 2).then(tick)]);
     const g = new THREE.BufferGeometry(); const { A, head } = mesh;
     g.setAttribute('position', new THREE.BufferAttribute(A.pos.a, 3, true)); g.setAttribute('normal', new THREE.BufferAttribute(A.nor.a, 3, true)); g.setAttribute('tangent', new THREE.BufferAttribute(A.tan.a, 4, true));
     g.setAttribute('uv', new THREE.BufferAttribute(A.uv.a, 2, true)); g.setAttribute('aB', new THREE.BufferAttribute(A.b.a, 4, false)); g.setAttribute('aW', new THREE.BufferAttribute(A.w.a, 4, true));

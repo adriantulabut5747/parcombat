@@ -12,6 +12,8 @@ import { el, icon, portrait, Focus, $ } from './ui/kit.js';
 import * as SCR from './ui/screens.js';
 import { Match } from './match.js';
 import { Drill } from './teach.js';
+import { Room, saved, newCode, clean } from './net/room.js';
+import { Ending } from './ending.js';
 import { ROAD, HERO } from './text.js';
 import { ACT as A, PH } from './sim/sim.js';
 const store = (k, d) => { try { return JSON.parse(localStorage.getItem('parcombat.' + k)) ?? d; } catch { return d; } }; const put = (k, v) => { try { localStorage.setItem('parcombat.' + k, JSON.stringify(v)); } catch { /* private window: nothing is kept */ } };
@@ -39,7 +41,7 @@ export class App {
   }
 
   // for checks: runs n frames at once and draws the last one
-  adv(n, f) { this.hold = true; const m = this.match; for (let i = 0; i < n; i++) { f?.(m, i); if (this.mode === 'fight') m.frame(1000 / 60); else this.show.update(1); } if (this.mode === 'fight') this.view.render(); else this.show.render(); return m?.sim?.S.ph; }
+  adv(n, f) { this.hold = true; const m = this.match; for (let i = 0; i < n; i++) { f?.(m, i); if (this.mode === 'fight') m.frame(1000 / 60); else if (this.mode === 'scene') this.tale.frame(1); else this.show.update(1); } if (this.mode !== 'hall') this.view.render(); else this.show.render(); return m?.sim?.S.ph; }
 
   // ---- between rooms
   word(w, code, e) {
@@ -62,7 +64,7 @@ export class App {
   // ---- a fight
   async startFight(o) {
     if (this.busy) return; this.busy = true; const alts = [0, o.ids[0] === o.ids[1] ? 1 : 0]; const vs = this.go('versus', o); this.snd.music('hall'); this.snd.p('counter', { v: 0.4, at: 0.35 }); for (let i = 0; i < 2; i++) this.show.set(i, null); if (this.match) { this.match.end(); this.match = null; } this.view.dispose(); await wait(60); this.mode = 'wait'; for (const k of loadedFighters()) { const n = k.replace(/\d+$/, ''); if (!o.ids.includes(n)) dropFighter(n); }
-    const m = new Match(this, { alts, ...o, train: o.mode === 'train' ? { hp: 1, cd: 1, fury: 0 } : null }); if (o.mode === 'train') m.drill = new Drill(this, m, o); const t = performance.now(); try { await m.load((p) => vs.prog(p)); } catch (e) { console.error(e); this.busy = false; this.toast('That did not load. Check the connection and try again.'); this.go('home'); return; } vs.prog(1); if (o.net) await o.net.ready(m); const left = (this.q.has('fast') ? 0 : 2100) - (performance.now() - t); if (left > 0) await wait(left);
+    const m = new Match(this, { alts, ...o, train: o.mode === 'train' ? { hp: 1, cd: 1, fury: 0 } : null }); if (o.mode === 'train') m.drill = new Drill(this, m, o); const t = performance.now(); try { await m.load((p) => vs.prog(p)); } catch (e) { console.error(e); this.busy = false; this.toast('That did not load. Check the connection and try again.'); this.go('home'); return; } vs.prog(1); if (o.net) await o.net.ready_(); const left = (this.q.has('fast') ? 0 : 2100) - (performance.now() - t); if (left > 0) await wait(left);
     await this.fade(async () => { this.match = m; this.close(); this.mode = 'fight'; this.input.two = o.mode === 'two'; m.begin(); this.touchOn(); this.focus.set(null); }); this.busy = false; return m;
   }
   touchOn() { const m = this.match; this.view.thumbs = this.ui.touchy; this.touch.hero(m.o.ids[m.me], icon); this.touch.show(this.ui.touchy && m.o.mode !== 'show' && !m.paused); this.touch.place(); }
@@ -70,19 +72,22 @@ export class App {
   resume() { this.close(); this.match.pause(false); this.touchOn(); this.match.acc = 0; }
   restart() { this.close(); this.match.begin(); this.touchOn(); }
   rematch() { this.fade(async () => { this.close(); this.match.begin(); this.touchOn(); }); }
-  leave() { this.fade(async () => { this.input.two = false; this.go('home'); }); }
-  finished(m) { this.touch.show(false); this.hud.show(false); this.save.wins ??= {}; const w = m.sim.S.win; if ((m.o.mode === 'bots' || m.o.mode === 'online') && w === m.me) this.save.wins[m.o.ids[m.me]] = (this.save.wins[m.o.ids[m.me]] ?? 0) + 1; this.keep(); this.go('results', m); }
+  leave() { this.room?.leave(); this.fade(async () => { this.input.two = false; this.go('home'); }); }
+  finished(m) { m.net?.over(m); this.touch.show(false); this.hud.show(false); this.save.wins ??= {}; const w = m.sim.S.win; if ((m.o.mode === 'bots' || m.o.mode === 'online') && w === m.me) this.save.wins[m.o.ids[m.me]] = (this.save.wins[m.o.ids[m.me]] ?? 0) + 1; this.keep(); this.go('results', m); }
 
   // ---- arcade: seven on the road, then the King
   arcadeNew(id) { const L = ROAD.filter((x) => x !== id && ALL[x]); const foes = L.sort(() => Math.random() - 0.5).slice(0, 7); foes.push(ALL.henry ? 'henry' : foes[0] ?? ORDER[1]); while (foes.length < 8) foes.unshift(L[(Math.random() * L.length) | 0]); const st = [...STAGE_ORDER].sort(() => Math.random() - 0.5); this.run = { id, foes, at: 0, st: foes.map((f, i) => (f === 'henry' && STAGES.falls ? 'falls' : st[i % st.length])) }; this.go('road', this.run); }
   arcadeFight() { const r = this.run; const lv = Math.min(3, [0, 0, 1, 1, 1, 2, 2, 2][r.at] + (this.save.hard ?? 0)); this.startFight({ mode: 'arcade', ids: [r.id, r.foes[r.at]], stage: r.st[r.at], lv }); }
   arcadeWon() { const r = this.run; r.at++; if (r.at >= r.foes.length) { this.save.done = { ...(this.save.done ?? {}), [r.id]: 1 }; this.keep(); this.ending(r.id); } else this.fade(async () => this.go('road', r)); }
   arcadeRetry() { this.rematch(); }
-  ending(id) { this.go('ending', { id }); }
+  async ending(id) { this.snd.music('hall'); const e = new Ending(this, id); await this.fade(async () => { this.close(); this.drop(); this.mode = 'wait'; await e.load(); this.tale = e; this.mode = 'scene'; this.go('ending', e); }); }
+  scene(dt) { this.tale?.frame(Math.min(4, dt)); this.view.render(); }
+  // ---- a friend, by room code
+  enter(role, code, back) { this.room?.leave(); this.room = new Room(this, role, code, back); this.go('room', this.room); }
   firstLesson() { const a = this.hallHero(); const b = a === 'shade' ? 'kalpe' : 'shade'; this.startFight({ mode: 'train', first: 1, ids: [a, b], stage: 'keep' }); }
   taught() { setTimeout(() => { if (this.match?.o.first) this.leave(); }, 3200); }
 }
 async function boot() {
-  const v = document.documentElement.dataset.v ?? ''; const b = $('#boot'); try { await Promise.all([document.fonts.load('20px Parcombat'), document.fonts.load('16px "Parcombat Text"')]); } catch { /* system letters until they arrive */ } const app = window.app = new App(v ? '?' + v : ''); app.go('home'); b.classList.add('off'); setTimeout(() => b.remove(), 700); window.ready = 1;
+  const v = document.documentElement.dataset.v ?? ''; const b = $('#boot'); try { await Promise.all([document.fonts.load('20px Parcombat'), document.fonts.load('16px "Parcombat Text"')]); } catch { /* system letters until they arrive */ } const app = window.app = new App(v ? '?' + v : ''); app.go('home'); const q = app.q.get('room'); const s = saved(); if (s && (s.live || !q || q === s.code)) app.enter(s.role, s.code, s); else if (q && clean(q).length === 5) app.enter(1, clean(q)); b.classList.add('off'); setTimeout(() => b.remove(), 700); window.ready = 1;
 }
-void HERO; void PH; boot();
+void HERO; void PH; void newCode; boot();

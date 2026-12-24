@@ -9,9 +9,9 @@ export { combos };
 const pick = (a) => a[(Math.random() * a.length) | 0];
 export class Match {
   // o: ids, alts, stage, mode ('arcade' 'bots' 'two' 'train' 'online' 'show'), lv, rounds, time
-  constructor(app, o) { this.app = app; this.o = { rounds: 3, time: 60, alts: [0, 0], lv: 1, ...o }; this.ch = o.ids.map((i) => ALL[i]); this.view = app.view; this.hud = app.hud; this.acc = 0; this.stats = [0, 1].map(() => ({ best: 0, dmg: 0, hits: 0, pun: 0, thr: 0, ctr: 0, brk: 0, perfect: 0 })); this.paused = false; this.over = false; this.me = o.me ?? 0; }
+  constructor(app, o) { this.app = app; this.o = { rounds: 3, time: 60, alts: [0, 0], lv: 1, ...o }; this.ch = o.ids.map((i) => ALL[i]); this.view = app.view; this.hud = app.hud; this.acc = 0; this.stats = [0, 1].map(() => ({ best: 0, dmg: 0, hits: 0, pun: 0, thr: 0, ctr: 0, brk: 0, perfect: 0 })); this.paused = false; this.over = false; this.me = o.me ?? 0; this.net = o.net ?? null; }
   async load(prog) { const { o } = this; await this.view.load(this.ch, o.alts, o.stage, prog); for (const i of o.ids) this.app.snd.voice(i); }
-  env() { const { o } = this; const st = STAGES[o.stage]; return { ch: this.ch, stage: { half: st.half, depth: st.depth, half2: st.half2 }, rounds: o.rounds, time: o.time, intro: o.intro === false || o.mode === 'train' ? 0 : 1, introLen: 230, train: o.train, net: o.mode === 'online' }; }
+  env() { const { o } = this; const st = STAGES[o.stage]; return { ch: this.ch, stage: { half: st.half, depth: st.depth, half2: st.half2, breaks: st.breaks ? 1 : 0 }, rounds: o.rounds, time: o.time, intro: o.intro === false || o.mode === 'train' ? 0 : 1, introLen: 230, train: o.train, net: o.mode === 'online' }; }
   begin() {
     const { o, app } = this; this.sim = new Sim(this.env()); this.view.attach(this.sim); this.bots = [null, null]; if (o.mode === 'bots' || o.mode === 'arcade') this.bots[1] = new Bot(this.ch[1], this.ch[0], o.lv, combos, (Math.random() * 1e6) | 0); if (o.mode === 'show') this.bots = [0, 1].map((i) => new Bot(this.ch[i], this.ch[1 - i], o.lv, combos, (Math.random() * 1e6) | 0));
     this.hud.build(this.ch, o.rounds, { pause: o.mode === 'show' ? null : () => app.pause() }); this.hud.show(o.mode !== 'show'); if (this.bots[1] && o.mode !== 'show') this.hud.tag(1, LV[o.lv]); if (o.mode === 'two') { this.hud.tag(0, '1'); this.hud.tag(1, '2'); } if (o.names) o.names.forEach((n, i) => this.hud.tag(i, n));
@@ -51,6 +51,6 @@ export class Match {
     if (e.k === 'round' && this.subW) { this.subW = 0; hud.sub(); }
   }
   pause(on) { this.paused = on; }
-  end() { this.view.on = null; this.hud.show(false); this.hud.quiet(); this.app.snd.amb(null); this.net?.close?.(); }
+  end() { this.view.on = null; this.hud.show(false); this.hud.quiet(); this.app.snd.amb(null); this.hud.net('', false); this.net?.close(); }
 }
 export { PH, A, HK, B };

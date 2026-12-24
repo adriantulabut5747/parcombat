@@ -24,7 +24,7 @@ export class Hud {
       // the count belongs to the one who strikes
       const n = o.cmb; if (n >= 2 && busyOf(o)) { if (n !== q.n) { q.n = n; q.combo.children[0].textContent = n; q.combo.classList.remove('pop'); void q.combo.offsetWidth; q.combo.classList.add('on', 'pop'); } q.combo.children[2].textContent = `${o.cdmg} damage`; q.off = 70; } else if (q.off > 0) { q.off -= dt; if (q.off <= 0) { q.combo.classList.remove('on'); q.n = 0; } } else q.n = 0;
     }
-    const t = sim.env.train ? -2 : Math.ceil(S.time / 60); if (t !== this.t) { this.t = t; this.clock.textContent = t === -2 ? '∞' : t; this.clock.classList.toggle('hot', t >= 0 && t <= 10); }
+    const t = sim.env.train ? -2 : Math.ceil(S.time / 60); if (t !== this.t) { this.t = t; this.clock.textContent = t === -2 ? '–' : t; this.clock.classList.toggle('hot', t >= 0 && t <= 10); }
   }
   word(i, t, hue) { const e = this.s[i].word; e.textContent = t; e.style.color = hue ?? ''; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
   say(t, small = '', d = 1.3, slam = false) { const e = this.ann_; e.innerHTML = `<span>${t}</span>${small ? `<small>${small}</small>` : ''}`; e.style.setProperty('--d', d + 's'); e.className = 'ann'; void e.offsetWidth; e.className = 'ann ' + (slam ? 'slam' : 'go'); }
