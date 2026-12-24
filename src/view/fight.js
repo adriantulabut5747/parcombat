@@ -21,7 +21,7 @@ export class FightView {
   async load(chars, alts, stageId, onprog) {
     this.dispose(); const p = [0, 0, 0, 0]; const up = (i) => (x) => { p[i] = x; onprog?.((p[0] + p[1] + p[2] * 1.4 + p[3] * 0.4) / 3.8); }; const tex = this.g.q.tex; loadFighter.base = BASE.url; loadFighter.v = BASE.v; Stage.v = BASE.v; Props.v = BASE.v;
     const st = new Stage(stageId, this.L, this.g); const [a, b] = await Promise.all([loadFighter(chars[0].art ?? chars[0].id, Math.min(2048, tex), up(0)), loadFighter(chars[1].art ?? chars[1].id, Math.min(2048, tex), up(1)), st.load(BASE.url, up(2), tex), this.fx.u.uAtlas.value ? 1 : this.fx.load(BASE.url).then(() => up(3)(1)), Props.load(BASE.url, tex, chars)]);
-    this.chars = chars; this.stage = st; const S = this.g.scene; S.add(st.root); this.V = [a, b].map((d, i) => new FighterView(d, this.L, { size: chars[i].size ?? 1, alt: alts[i] ?? 0 })); this.A = this.V.map((v, i) => new Actor(chars[i], v, i)); this.A.forEach((a, i) => { a.mate = this.A[1 - i]; }); for (const i of [0, 1]) for (const m of chars[i].moves) if (m.thr || m.cine) parted(chars[i], m, chars[1 - i], this.V[i], this.V[1 - i]); for (const v of this.V) S.add(v.mesh); for (const t of this.trails) S.add(t.mesh); S.add(this.fx.mesh); this.ropes = this.V.map((v, i) => { const r = chars[i].rope ?? {}; const q = new Rope(this.L, r.n ?? 16, r.r ?? 0.013, r.kind ?? 0, r.col); S.add(q.mesh); return q; });
+    this.chars = chars; this.stage = st; const S = this.g.scene; S.add(st.root); this.V = [a, b].map((d, i) => new FighterView(d, this.L, { size: chars[i].size ?? 1, alt: alts[i] ?? 0 })); this.A = this.V.map((v, i) => new Actor(chars[i], v, i)); this.lean = [[0, 0], [0, 0]]; this.A.forEach((a, i) => { a.mate = this.A[1 - i]; }); for (const i of [0, 1]) for (const m of chars[i].moves) if (m.thr || m.cine) parted(chars[i], m, chars[1 - i], this.V[i], this.V[1 - i]); for (const v of this.V) S.add(v.mesh); for (const t of this.trails) S.add(t.mesh); S.add(this.fx.mesh); this.ropes = this.V.map((v, i) => { const r = chars[i].rope ?? {}; const q = new Rope(this.L, r.n ?? 16, r.r ?? 0.013, r.kind ?? 0, r.col); S.add(q.mesh); return q; });
     this.props = new Props(this, S); const G = st.def.grade ?? {}; const F = this.g.post.final.uniforms; F.bloom.value = G.bloom ?? 0.85; F.sat_.value = G.sat ?? 1.06; F.con.value = G.con ?? 0.22; F.lift.value.set(...(G.lift ?? [0, 0, 0])); F.gain.value.set(...(G.gain ?? [1, 1, 1])); this.sat = F.sat_.value; for (const v of this.V) v.u.uWet.value = (st.def.wet ?? 0) * 0.45; this.ready = true; this.warm();
   }
   // compile everything once so the first blow does not stutter
@@ -36,14 +36,30 @@ export class FightView {
     const k = at[at.length - 1]; if (at.startsWith('foot') || at.startsWith('shin')) { const f = rig.point('foot' + k, [0.12, -0.04, 0]); return [W(rig.point('shin' + k, [0, -0.12, 0])), W(f)]; } if (at.startsWith('hand') || at.startsWith('fore')) { return [W(rig.point('fore' + k, [0, 0, 0])), W(rig.point('wpn' + k, [0.06, 0, 0]))]; } return [W(rig.point('chest')), W(rig.point('head', [0.1, 0.25, 0]))];
   }
 
+  // Two big heads cannot be in one place. The upper bodies make room, the one who is hit more; feet stay where they are.
+  room(dt, S) {
+    const { V } = this; const [a, b] = V; const c = [0, 1].map((i) => { const g = V[i].rig, w = V[i].world('head', g.headOff), l = this.lean[i]; return [w[0] - l[0], w[1], w[2] - l[1]]; }); const held = S.p.some((f) => f.act === A.THROW || f.act === A.THROWN || f.act === A.CINE || f.act === A.VICTIM || f.act === A.CAUGHT || f.act === A.BREAK || f.hid > 0) || !a.mesh.visible || !b.mesh.visible;
+    const dx = c[1][0] - c[0][0], dy = c[1][1] - c[0][1], dz = c[1][2] - c[0][2]; const R = a.rig.headR * a.size + b.rig.headR * b.size + 0.015; let need = 0, nx = 1, nz = 0;
+    if (!held && Math.abs(dy) < R) { const ux = dx + (b.x - a.x) * 0.35, uz = dz + (b.z - a.z) * 0.35, l = Math.hypot(ux, uz) || 1e-3; nx = ux / l; nz = uz / l; const want = Math.sqrt(R * R - dy * dy); need = clamp(want - (dx * nx + dz * nz), 0, 0.46); if (Math.hypot(dx, dz) >= want) need = 0; }
+    const soft = (f) => (f.act === A.HURT || f.act === A.AIR || f.act === A.BLOCK || f.act === A.CBLOCK || f.act === A.SPLAT ? 1.7 : f.act === A.DOWN ? 0.4 : 1); const s0 = soft(S.p[0]), s1 = soft(S.p[1]);
+    for (let i = 0; i < 2; i++) {
+      const f = S.p[i], v = V[i], l = this.lean[i]; const k = need * (i ? s1 : -s0) / (s0 + s1); const tx = nx * k, tz = nz * k; const e = 1 - Math.pow(need > 0.001 ? 0.42 : 0.84, dt); l[0] += (tx - l[0]) * e; l[1] += (tz - l[1]) * e;
+      const g = v.rig.give; g[2] += ((f.y > 0.05 || f.act === A.DOWN || f.act === A.GETUP ? 1 : 0.3) - g[2]) * Math.min(1, 0.25 * dt);
+    }
+  }
+
+  bow(i) { const v = this.V[i], l = this.lean[i], g = v.rig.give, q = Math.cos(v.yaw), r = Math.sin(v.yaw); g[0] = (v.side * q * l[0] - r * l[1]) / v.size; g[1] = (v.side * r * l[0] + q * l[1]) / v.size; }
+
   update(dt, frac = 0) { // dt in steps of 1/60
     const { sim, V, stage, fx } = this; const S = sim.S; this.t += dt; const slow = S.slowN > 1 ? 1 / S.slowN : 1; const live = S.freeze > 0 ? 0.0 : slow; const bd = dt * (S.freeze > 0 ? 0.12 : slow);
     this.fx.scale = this.g.q.parts; const evs = sim.ev.splice(0); for (const e of evs) this.event(e);
     const order = S.p[0].act === A.THROW || S.p[0].act === A.CINE ? [1, 0] : [0, 1]; const poses = [];
     for (const i of order) {
-      const f = S.p[i], o = S.p[1 - i]; const a = this.A[i], v = V[i]; const p = a.update(f, o, sim, live ? frac * live : 0, live ? dt * live : 0); poses[i] = p; this.foley.gear(i, this.chars[i].id, p, f.x, this.say_ ??= (n, o) => this.sound(n, o), S.ph === PH.INTRO && S.pt < (i ? sim_len(sim) / 2 : 0) + 3); if (S.ph === PH.INTRO) this.foley.intro(i, this.chars[i].id, S.pt - (i ? sim_len(sim) / 2 : 0), f.x, this.say_);
+      const f = S.p[i], o = S.p[1 - i]; const a = this.A[i], v = V[i]; const was = v.side, wx = v.x, hw = v.rig.P[v.rig.ix.head] ? v.world('head', [0, 0, 0]) : null; const p = a.update(f, o, sim, live ? frac * live : 0, live ? dt * live : 0); poses[i] = p; this.foley.gear(i, this.chars[i].id, p, f.x, this.say_ ??= (n, o) => this.sound(n, o), S.ph === PH.INTRO && S.pt < (i ? sim_len(sim) / 2 : 0) + 3); if (S.ph === PH.INTRO) this.foley.intro(i, this.chars[i].id, S.pt - (i ? sim_len(sim) / 2 : 0), f.x, this.say_);
       const hr = f.act === A.CINE ? this.chars[i].moves[f.mv].cine.hide : null; const vis = !(f.hid > 0 && f.act === A.ATK) && !(hr && hr.some((h) => f.t >= h[0] && f.t < h[1])); v.mesh.visible = vis; const g = {}; if (f.act === A.THROW || f.act === A.CINE) { const m = this.chars[i].moves[f.mv]; const h = m.hold ?? {}; const T = V[1 - i]; g.grabL = v.toLocal(T.world(...(h.L ?? ['chest', [0.12, 0.06, 0.06]]))); g.grabR = v.toLocal(T.world(...(h.R ?? ['armL', [0, -0.08, 0]]))); }
-      v.wind[0] = 0.5 * stage.shared.uWind.value * v.side; v.update(p, bd, g); if (this.chars[i].live) this.chars[i].live(this, i, f, p, bd);
+      v.wind[0] = 0.5 * stage.shared.uWind.value * v.side; this.bow(i); v.update(p, bd, g);
+      if (hw && v.side !== was && Math.abs(v.x - wx) < 0.4) { const n = v.world('head', [0, 0, 0]), dx = hw[0] - n[0], dz = hw[2] - n[2], d = Math.hypot(dx, dz); if (d > 0.03 && d < 0.8) { const l = this.lean[i], k = Math.min(1, 0.45 / d); l[0] += dx * k; l[1] += dz * k; this.bow(i); v.update(p, 0, g); } } // mirrored: the head starts where it was
+      if (this.chars[i].live) this.chars[i].live(this, i, f, p, bd);
       this.flash[i] = Math.max(0, this.flash[i] - (S.freeze > 0 ? 0.06 : 0.09) * dt); const u = v.u; u.uHit.value = this.flash[i]; u.uFury.value = lerp(u.uFury.value, f.fury && f.hp > 0 && S.ph === PH.FIGHT ? 1 : 0, 0.05 * dt); u.uInk.value = lerp(u.uInk.value, f.ink > 0 ? 1 : 0, 0.06 * dt);
       if (f.fury && f.hp > 0 && S.ph === PH.FIGHT && Math.random() < 0.35 * dt) fx.add({ c: C.SPARK, x: f.x + (Math.random() - 0.5) * 0.6, y: f.y + 0.2 + Math.random() * 1.2, z: f.z + (Math.random() - 0.3) * 0.4, vy: 0.012 + Math.random() * 0.012, d: 0.01, s: 0.014, st: 0.9, col: this.chars[i].glow ?? [1, 0.62, 0.2], glow: 1, l: 36 });
       // blade or limb in flight
@@ -53,6 +69,7 @@ export class FightView {
       const R = this.ropes[i]; const show = p[CH.x + 3]; const rp = this.chars[i].rope; if (show > 0.02 && vis) { const t = v.toWorld([p[CH.x], p[CH.x + 1] + p[CH.y], p[CH.x + 2]]); const h = v.world(rp?.from ?? 'handL', rp?.off ?? [0, 0, 0]); if (!R.mesh.visible) R.first = true; const tip = h.map((q, k) => q + (t[k] - q) * Math.min(1, show)); R.set(h, tip, rp?.slack ?? 1.04, dt * (live || 0.1)); R.mesh.visible = true; } else { R.mesh.visible = false; }
       // steps
       if (a.stepped && f.y < 0.02 && vis && S.ph !== PH.MATCH) { const q = a.stepAt ?? [f.x, f.z, 0]; this.step(q[0], q[1], q[2] > 0.045 ? 1 : 0.5, i); }
+      if (i === order[1]) this.room(dt, S);
       for (let k = 0; k < 2; k++) { const ft = v.world(k ? 'footL' : 'footR', [0.04, -0.06, 0]); const q = stage.shared.uFoot.value[i * 2 + k]; q.set(ft[0], ft[2], 0.13 + clamp(ft[1], 0, 1) * 0.3, vis ? clamp(1 - ft[1] * 1.6, 0, 1) * 0.9 : 0); }
     }
     this.props.update(dt * (S.freeze > 0 ? 0.1 : slow), S); fx.step(dt * (S.freeze > 0 ? 0.35 : slow), 0.01 * stage.shared.uWind.value); stage.update(dt, sim, this); this.camera(dt, S);

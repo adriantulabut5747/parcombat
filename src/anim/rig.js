@@ -138,7 +138,7 @@ export class Rig {
     this.drive = {}; for (const [n, x, y, z, ch, a0, a1] of data.meta?.drive ?? []) this.drive[this.ix[n]] = { ax: [x, y, z], ch, a0: a0 * RAD, d: (a1 - a0) * RAD }; // ribs of an umbrella, a book's covers: turned by one of the six own numbers
     this.hide = {}; for (const [n, ch] of data.meta?.hide ?? []) this.hide[this.ix[n]] = ch;
     this.hold = { R: null, L: null };
-    const M = data.meta?.S; this.headR = M?.headR ?? 0.27; this.headOff = [0.012, M?.headUp ?? 0.21, 0]; this.hc = [0, 9, 0];
+    const M = data.meta?.S; this.headR = M?.headR ?? 0.27; this.headOff = [0.012, M?.headUp ?? 0.21, 0]; this.hc = [0, 9, 0]; this.give = [0, 0, 0.3];
     const w = data.meta?.wpn ?? {}; this.wlen = {}; for (const k of ['R', 'L']) if (w[k]) this.wlen[k] = [w[k].y1, ...(w[k].tail ? [w[k].tail] : [])];
   }
 
@@ -158,6 +158,8 @@ export class Rig {
     R[H] = Q.mul(turn, Q.body(s[3], s[4], s[5]));
     const cy = s[6], cl = s[7], cr = s[8];
     P[SP] = V.add(P[H], Q.rot(R[H], this.off[SP])); R[SP] = Q.mul(R[H], Q.body(cy * 0.38, cl * 0.45, cr * 0.45));
+    const gv = this.give, gl = Math.hypot(gv[0], gv[1]); // room for the other one's head: hips give a little, the back bends the rest
+    if (gl > 0.002) { const w = gv[2]; P[H] = [P[H][0] + gv[0] * w, P[H][1], P[H][2] + gv[1] * w]; P[SP] = V.add(P[H], Q.rot(R[H], this.off[SP])); if (w < 0.99) R[SP] = Q.mul(Q.axis(gv[1] / gl, 0, -gv[0] / gl, min(0.5, gl * (1 - w) / 0.66)), R[SP]); }
     P[C] = V.add(P[SP], Q.rot(R[SP], this.off[C])); R[C] = Q.mul(R[SP], Q.body(cy * 0.62, cl * 0.55, cr * 0.55));
     // head: looks to the front whatever the chest does, by hl
     const hw = s[CH.hl];

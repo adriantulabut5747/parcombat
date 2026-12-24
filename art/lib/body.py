@@ -221,9 +221,13 @@ class Body:
             p, d = s.onhead(z * az, el, -0.006)
             F = Place(p, axes(x=d, y=(0.25, 1, 0)))
             def df(P, D):
-                P = P.copy(); cup = np.exp(-((D[..., 1]) ** 2 + (D[..., 2] * z - .1) ** 2) * 5) * (D[..., 0] > 0)
-                P[..., 0] -= cup * 0.016; return P
-            s.m.add(F(ball((0, 0, 0), (0.020, r, r * .72), 14, 10, df)), paint, 'head', wrap=True, dens=1.0, name='ear')
+                # a rolled rim, a ridge inside it, the hollow, the little flap in front, a lobe
+                P = P.copy(); y, q = D[..., 1], D[..., 2] * z; f = ss(-.05, .25, D[..., 0]); rho = np.hypot(y, q); g = r / .046
+                h = .0125 * np.exp(-((rho - .84) / .13) ** 2) * ss(-.86, -.30, y - .35 * q) * (1 - .55 * ss(-.55, -.95, q) * ss(.55, .1, np.abs(y)))
+                h += .0065 * np.exp(-((np.hypot(y - .02, q + .22) - .60) / .11) ** 2) * ss(-.15, .20, q) - .0190 * np.exp(-(((y + .06) / .36) ** 2 + ((q + .20) / .30) ** 2)) - .0060 * np.exp(-((rho - .60) / .10) ** 2) * ss(-.1, .4, q + y * .4)
+                h += .0100 * np.exp(-(((y + .10) / .17) ** 2 + ((q + .74) / .15) ** 2)) + .0050 * np.exp(-(((y + .82) / .22) ** 2 + ((q + .10) / .30) ** 2))
+                P[..., 0] += h * f * g; P[..., 2] *= 1 + .26 * y; P[..., 2] += .10 * r * z * y; return P
+            s.m.add(F(ball((0, 0, 0), (0.018, r, r * .74), 30, 22, df)), paint, 'head', wrap=True, dens=1.15, name='ear')
 
     def nose(s, paint, r=0.020, el=-0.17, out=0.004):
         p, d = s.onhead(0, el, out)

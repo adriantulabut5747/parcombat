@@ -36,7 +36,7 @@ export const FIGHTER_VS = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
 in vec3 position; in vec3 normal; in vec4 tangent; in vec2 uv; in vec4 aB; in vec4 aW;
 uniform mat4 modelMatrix,viewMatrix,projectionMatrix; uniform sampler2D uBones; uniform vec3 uLo; uniform float uExt,uMir,uGrow,uRefY; uniform vec4 uGrin;
-out vec3 vP,vN,vT,vB,vL; out vec2 vUv;
+out vec3 vP,vL; centroid out vec3 vN,vT,vB; centroid out vec2 vUv; // centroid: at an outline the direction is read inside the shape, or it sparkles
 void main(){
   ivec4 b=ivec4(aB+.5)*3; vec4 r0=vec4(0.),r1=vec4(0.),r2=vec4(0.);
   for(int i=0;i<4;i++){ float w=aW[i]; if(w<=0.) continue; int k=b[i];
@@ -49,7 +49,7 @@ void main(){
 }`;
 export const DEPTH_FS = `precision mediump float; out vec4 o; void main(){o=vec4(1.);}`;
 export const FIGHTER_FS = COMMON + LIGHT + /* glsl */`
-in vec3 vP,vN,vT,vB,vL; in vec2 vUv; out vec4 outC;
+in vec3 vP,vL; centroid in vec3 vN,vT,vB; centroid in vec2 vUv; out vec4 outC;
 uniform sampler2D uA,uN,uM; uniform float uWet,uHit,uFury,uDark,uFade,uAlt,uInk; uniform vec4 uAR,uAY,uAG,uAB; uniform vec3 uHitCol,uTint; uniform float uDirt;
 void main(){
   if(uFade<1.){ float h=hash(floor(gl_FragCoord.xy)); if(h>uFade) discard; }

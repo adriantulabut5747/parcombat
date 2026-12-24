@@ -247,7 +247,7 @@ class Model:
             I.append(q)
             s.ranges.append((off, nv * nu))
             off += nv * nu
-        s.V, s.N, s.W, s.B, s.UVp = map(np.concatenate, (V, N, W, B, UVp))
+        s.vn = [len(v) for v in V]; s.V, s.N, s.W, s.B, s.UVp = map(np.concatenate, (V, N, W, B, UVp))
         x = [p.name.endswith(('_t', '_s')) for p in s.patches]; s.lo = sum(len(i) for i, q in zip(I, x) if not q); s.I = np.concatenate([i for i, q in zip(I, x) if not q] + [i for i, q in zip(I, x) if q])      # tufts and loose strands last: weak phones leave them out
         s.Vpatch = np.concatenate([np.full(r[1], i) for i, r in enumerate(s.ranges)])
 
@@ -308,7 +308,10 @@ class Model:
         sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = False
         sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = dist
         me = bpy.data.meshes.new('m')
-        me.from_pydata(s.V.tolist(), [], s.I.tolist())
+        Vb = s.V.copy(); at = np.r_[0, np.cumsum(s.vn)]
+        for p, a_, b_ in zip(s.patches, at[:-1], at[1:]):
+            if p.name == 'mouth': Vb[a_:b_, 0] += 4       # shut most of the time: it must not leave its shade on the face
+        me.from_pydata(Vb.tolist(), [], s.I.tolist())
         uv = me.uv_layers.new(name='a')
         li = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', li)
         fl = s.UV[li].copy(); uv.data.foreach_set('uv', fl.astype(np.float32).ravel())

@@ -11,6 +11,7 @@ def face(c):
         k.tint(np.array([1.02, .62, .55], np.float32), np.exp(-np.hypot((az - z * .60) / .24, (el + .20) / .14) ** 2) * .42)
         for q in range(3): a = az * z - .72 - .03 * q; w = np.abs((el + .0) - (q - 1) * .75 * a); k.tint(np.array([.62, .45, .38], np.float32), ss(.010, .002, w) * ss(-.02, .02, a) * ss(.24, .12, a) * .5); k.h -= ss(.010, .002, w) * ss(-.02, .02, a) * ss(.24, .12, a) * .001
     k.paint(rgb('#5d5a56'), ss(1.22, 1.30, np.abs(az) + .03 * np.sin(el * 60)) * ss(-.90, -.76, el + .06 * np.sin(np.abs(az) * 14)) * ss(1.0, .9, np.exp(-np.hypot((np.abs(az) - 1.55) / .22, (el + .12) / .24) ** 2) * 1.6))
+    y = el + .46; k.paint(rgb('#7d3f30'), ss(.013, .004, np.abs(y - .16 * az * az)) * ss(.23, .18, np.abs(az)) * .85); k.h -= ss(.016, .003, np.abs(y - .16 * az * az)) * ss(.23, .18, np.abs(az)) * .0012
     return k
 b.head(face, dens=1.35); b.nose(lambda c: skin(c, '#e9a988', seed=4), r=.034, el=-.16, out=.010); b.ears(lambda c: skin(c, '#e6ad8c', seed=5), az=1.55, el=-.12, r=.046)
 gh = lambda s, hi='#f1eee4': (lambda c: hair(c, rgb(GREY), rgb(hi), .0038, s, .62, .024))

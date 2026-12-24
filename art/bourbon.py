@@ -12,7 +12,7 @@ def brow_(P, D):
     return P
 def face(c):
     k = skin(c, SKIN, seed=3, freckles=1.0, age=.20, rough=.42); d = unit(c.P - hc); az = np.arctan2(d[..., 2], d[..., 0]); el = np.arcsin(np.clip(d[..., 1], -1, 1))
-    for i, e0 in enumerate((.42, .53, .64)): w = np.abs(el - e0 - .025 * np.cos(az * 3 + i)) ; g = ss(.016, .003, w) * ss(1.0, .5, np.abs(az)); k.tint(np.array([.66, .48, .40], np.float32), g * .75); k.h -= g * .0030
+    for i, e0 in enumerate((.42, .53, .64)): w = np.abs(el - e0 - .025 * np.cos(az * 3 + i)) ; w = w + .010 * fbm(c.P, 22, 3, 60 + i); g = ss(.034, .002, w) ** 1.6 * ss(.86, .30, np.abs(az) + .10 * i); k.tint(np.array([.70, .53, .46], np.float32), g * .55); k.h -= g * .0036
     for z in (-1, 1):
         r = np.hypot((az - z * .42) / .22, (el - .02) / .17); k.tint(np.array([.74, .54, .48], np.float32), np.exp(-r * r) * .75)
         for q in range(3): a = az * z - .74 - .02 * q; w = np.abs((el - .02) - (q - 1) * .7 * (a + .02)); k.tint(np.array([.62, .45, .38], np.float32), ss(.010, .002, w) * ss(-.02, .02, a) * ss(.22, .12, a) * .8)
@@ -42,7 +42,9 @@ rg = np.array([(.0, np.cos(a) * .036, np.sin(a) * .032) for a in np.linspace(0, 
 bx = lambda a, e, l=.012: b.onhead(a, e, l)[0]
 for z in (-1, 1):
     lock(m, [bx(z * .03, -.26, .012), bx(z * .22, -.32, .030), bx(z * .48, -.46, .040), bx(z * .62, -.68, .046), bx(z * .66, -.86, .050)], [(0, .008), (.3, .026), (.7, .020), (1, .001)], [(0, .008), (.3, .018), (1, .001)], wh(20), 'head', center=hc, nu=11, nv=13, dens=1.1, name='tash')
-rw = np.linspace(-1.25, 1.25, 11)
+for i, a in enumerate(np.linspace(-1.36, 1.36, 14)):       # a shorter row under it, so no skin shows between
+    e = -.25 - .26 * np.cos(a * 1.1); L = .10 + .07 * np.cos(a * 1.2); q0 = bx(a, e, -.004); q1 = bx(a, e - .22, .014); lock(m, [q0, q1, q1 + v3(-.008, -L * .5, -np.sin(a) * .022), q1 + v3(-.028, -L, -np.sin(a) * .055)], [(0, .024), (.4, .046), (.8, .030), (1, .003)], [(0, .010), (.4, .020), (1, .002)], wh(70 + i, '#d6cfbd'), 'head', center=hc - v3(.0, .12, 0), nu=9, nv=9, dens=.8, name='jaw')
+rw = np.linspace(-1.30, 1.30, 13)
 for i, a in enumerate(rw):       # along the jaw
     e = -.20 - .30 * np.cos(a * 1.1); L = .16 + .10 * np.cos(a * 1.2); q0 = bx(a, e, .006); q1 = bx(a, e - .24, .034); lock(m, [q0, q1, q1 + v3(-.01 + .012 * np.cos(a), -L * .5, -np.sin(a) * .030), q1 + v3(-.035, -L, -np.sin(a) * .070)], [(0, .020), (.4, .042), (.8, .026), (1, .002)], [(0, .010), (.4, .022), (1, .002)], wh(30 + i), 'head', center=hc - v3(.0, .12, 0), nu=11, nv=11, dens=1.0, name='jaw')
 c0 = hc + v3(.205, -.235, 0)
@@ -95,8 +97,8 @@ def mush(p, d, h, r, cap_='#a3402a', spots=True, s=0):
         if spots: f1, _, cid = voronoi(c.P, 1.3 / r, 112 + s); k.over(M(c, rgb('#efe4c8') * np.ones(c.x.shape + (3,)), .001, .8), ss(.30, .24, f1) * (cid > .3) * ss(.54, .50, c.v), .002)
         return k
     m.add(F(lathe([(0, h + r * .62), (r * .5, h + r * .52), (r * .92, h + r * .18), (r, h - .002), (r * .93, h - r * .06), (r * .5, h + r * .08), (0, h + r * .10)], 18, 14)), cp, 'chest', wrap=True, dens=1.1, name='cap_')
-for i, (a, e, h, r, col, sp) in enumerate(((.95, .9, .052, .046, '#a3402a', 1), (.55, 1.25, .036, .030, '#a3402a', 1), (-.8, 1.0, .046, .038, '#b88a4e', 0), (-1.15, .7, .030, .026, '#b88a4e', 0), (1.35, .55, .030, .024, '#a3402a', 1), (-.2, .55, .030, .028, '#b88a4e', 0))):
-    d = v3(-np.cos(e) * np.cos(a), np.sin(e), np.cos(e) * np.sin(a)); mush(hp + d * np.array([.126, .147, .257]), unit(d + v3(-.05, .7, 0)), h * 1.35, r * 1.4, col, sp, i)
+for i, (a, e, h, r, col, sp) in enumerate(((.95, .52, .046, .044, '#a3402a', 1), (.50, .62, .034, .030, '#a3402a', 1), (-.8, .55, .042, .038, '#b88a4e', 0), (-1.15, .40, .030, .026, '#b88a4e', 0), (1.35, .30, .030, .024, '#a3402a', 1), (-.2, .30, .030, .028, '#b88a4e', 0))):
+    d = v3(-np.cos(e) * np.cos(a), np.sin(e), np.cos(e) * np.sin(a)); mush(hp + d * np.array([.126, .147, .257]), unit(d + v3(-.25, .28, 0)), h * 1.35, r * 1.4, col, sp, i)
 def frond(p, d, L, w, s):
     d = unit(d); side = unit(np.cross(d, (0, 1.0, 0)) + 1e-6); up_ = unit(np.cross(side, d)); n = 9
     path = [p + d * L * t + up_ * (.40 * L * np.sin(t * PI * .62) - .30 * L * t * t) for t in np.linspace(0, 1, 7)]; C = spline(np.array(path), np.linspace(0, 1, n + 1)); grn = lambda c: M(c, shade(rgb('#5a7f30'), .75 + .5 * fbm(c.P, 50, 2, 120 + s)), .0006 * np.abs(np.sin(c.v * 40)), .7, 0, 0, .4)
@@ -104,7 +106,7 @@ def frond(p, d, L, w, s):
     for i in range(1, n):
         T = unit(C[i + 1] - C[i - 1]); s2 = unit(np.cross(T, up_)); l = w * np.sin(PI * (.12 + .80 * i / n)) ** .8
         for z in (-1, 1): plume(m, C[i], s2 * z + T * .55, np.cross(s2, T) + v3(0, .2, 0), l, l * .30, 'chest', grn, bend=-.18, nu=2, nv=3, dens=.7, t=.0018)
-for i, (z, dx, L) in enumerate(((.16, -.6, .24), (-.13, -.8, .26), (.03, -1.0, .22), (-.20, -.2, .19))): frond(hp + v3(-.05, .105, z * 1.1), v3(dx, .75, z * 3.2), L * 1.2, .105, i)
+for i, (z, dx, L) in enumerate(((.16, -.6, .24), (-.13, -.8, .26), (.03, -1.0, .22), (-.20, -.2, .19))): frond(hp + v3(-.095, .050, z * 1.15), v3(dx - .7, .30, z * 4.2), L * 1.2, .105, i)
 m.add(ball(hp + v3(.012, .088, .115), (.050, .046, .062), 14, 10, lambda P, D: P * (1 + .16 * fbm(P, 22, 3, 125)[..., None])), lambda c: stone(c, '#77736a', 126, .5), 'chest', wrap=True, dens=1.0, name='rock')
 
 # --- arms: wide wool sleeves, then earth: forearms and hands packed in clay and stone
