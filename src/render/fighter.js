@@ -84,7 +84,7 @@ export class FighterView {
   }
 
   update(pose, dt = 1, o = {}, ground = this.y < -0.15 ? -50 : 0) { // over the edge there is no floor to lie on
-    const { rig } = this; rig.solve(pose, o); if (o.after) o.after(rig);
+    const { rig } = this; rig.floor = ground < -9 ? null : (ground - this.y) / this.size; rig.solve(pose, o); if (o.after) o.after(rig);
     if (dt > 0 || this.cloth.first) this.cloth.step(this.x * this.side, this.y, this.z, this.yaw, [this.wind[0] * this.side, this.wind[1], this.wind[2]], dt, ground);
     this.upload();
   }

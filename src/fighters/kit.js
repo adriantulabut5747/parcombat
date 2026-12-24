@@ -1,10 +1,11 @@
 // How a fighter is written down: numbers for the rules, keys for the body. Shared shapes for being hit, falling and rising are built
 // from each fighter's own stance and temper, then changed where a fighter does it their own way.
-import { CH, NCH } from '../anim/rig.js';
+import { CH, NCH, Q } from '../anim/rig.js';
 import { K, pose, track, sample, apply } from '../anim/keys.js';
 import { HK } from '../sim/sim.js';
 export { K, pose, HK };
 export const H = 0, M = 1, L = 2; // high, mid, low
+const RAD = Math.PI / 180;
 const BT = { F: 0, H: 1, L: 2, G: 3, S: 4 };
 
 // the same pose with things added to it
@@ -88,6 +89,8 @@ export function fighter(d) {
   F.get = [[34], [36], [36], null, null, [32]].map((g) => (g ? { len: g[0] } : null));
   F.get[3] = getKick(mv[ix.KM]); F.get[4] = getKick(mv[ix.KL]);
   for (const k in d.get ?? {}) F.get[k].len = d.get[k];
+  // How the thrown one ends up, on the back or on the face, is read off the last pose, so the rules and the picture agree
+  for (const m of mv) { const c = m.thr ?? m.cine; if (!c?.vkeys) continue; const p = sample(track(c.vkeys.map((k) => K(...k)), st, st), c.len); const x = Q.rot(Q.mul(Q.axis(0, 1, 0, p[CH.turn] * RAD), Q.mul(Q.body(p[CH.b], p[CH.b + 1], p[CH.b + 2]), Q.body(p[CH.c], p[CH.c + 1], p[CH.c + 2]))), [1, 0, 0]); if (Math.abs(x[1]) > 0.35) c.face = x[1] < 0 ? 1 : 0; }
   return F;
 }
 function getKick(m) { return { len: m.tot, hits: m.hits, tot: m.tot, i: m.i, i0: m.i0, a0: m.a0, id: m.id }; }
@@ -143,7 +146,7 @@ function anims(F, d, st, y) {
     A['get0' + f] = trk(d.rise && !f ? d.rise(base, sit, kneel) : f ? [KP(7, 'io', add(fr, { p: [-0.04, 0.10, 0], b: [0, -14, 0], c: [0, -14, 0], rh: [0.02, -0.12, 0], lh: [0.06, -0.14, 0] })), KP(20, 'io', kneel), KP(34, 'io', st)] : [KP(9, 'io', sit), KP(20, 'io', kneel), KP(34, 'io', st)], st, from(f));
     for (const [k, s] of [['get1', -1], ['get2', 1]]) A[k + f] = trk([KP(5, 'io', add(from(f), { p: [0, 0.06, 0], b: [0, 0, s * 60], rf: [0.10, 0, 0, 0.16, 0], lf: [0.10, 0, 0, 0.16, 0], c: [0, 24, 0], rh: [0.1, -0.06, -0.16], lh: [0.1, -0.06, 0.16] })), KP(12, 'lin', add(from(f), { p: [0, 0.10, 0], b: [0, 6, s * 210], rf: [0.20, 0, 0, 0.26, 0], lf: [0.20, 0, 0, 0.26, 0], c: [0, 40, 0], rh: [0.16, -0.06, -0.18], lh: [0.16, -0.06, 0.18] })), KP(18, 'lin', add(from(f), { p: [0, 0.10, 0], b: [0, 14, s * 345], c: [0, 30, 0], rf: [0.20, 0, 0, 0.26, 0], lf: [0.2, 0, 0, 0.26, 0] })), KP(24, 'io', add(kneel, { b: [0, 0, s * 360] })), KP(36, 'io', add(st, { b: [0, 0, s * 360] }))], st, from(f));
     // quick: from the back a roll over the shoulders, from the belly a push off both hands and a hop back onto the feet
-    A['get5' + f] = trk(d.tech ?? (f ? [KP(5, 'out2', add(fr, { p: [-0.06, 0.17, 0], b: [0, -26, 0], c: [0, -20, 0], h: [-30, -18, 0], rh: [0.10, -0.12, -0.10], lh: [0.10, -0.14, 0.10], rf: [0.10, 0, 0, 0.10, 0], lf: [0.16, 0, 0, 0.12, 0], f: 'strain' })), KP(12, 'io', add(kneel, { p: [-0.08, 0.10, 0], b: [10, 30, 0], c: [0, 8, 0], rf: [0.04, 0, 0, 0.13, 0], lf: [0, 0, 0, 0.11, 0] })), KP(20, 'out2', kneel), KP(32, 'io', st)] : [KP(6, 'out2', pose(from(f), { p: [-0.1, -0.30, 0], b: [0, -170, 0], c: [0, 40, 0], h: [0, 30, 0], rf: [0.24, 0.12, 0, 0.36, 0], lf: [0.24, -0.12, 0, 0.36, 0], rh: [0.2, 0.2, 0.2], lh: [0.2, 0.2, -0.2] })), KP(13, 'lin', pose(from(f), { p: [-0.1, -0.32, 0], b: [0, -275, 0], c: [0, 46, 0], h: [0, 34, 0], rf: [0.22, 0.12, 0, 0.40, 0], lf: [0.22, -0.12, 0, 0.40, 0], rh: [0.2, -0.1, 0.14], lh: [0.2, -0.1, -0.14] })), KP(20, 'out2', add(kneel, { b: [0, -360, 0] })), KP(32, 'io', add(st, { b: [0, -360, 0] }))]), st, from(f));
+    A['get5' + f] = trk(d.tech ?? (f ? [KP(5, 'out2', add(fr, { p: [-0.06, 0.17, 0], b: [0, -26, 0], c: [0, -20, 0], h: [-30, -18, 0], rh: [0.10, -0.12, -0.10], lh: [0.10, -0.14, 0.10], rf: [0.10, 0, 0, 0.10, 0], lf: [0.16, 0, 0, 0.12, 0], f: 'strain' })), KP(12, 'io', add(kneel, { p: [-0.08, 0.10, 0], b: [10, 30, 0], c: [0, 8, 0], rf: [0.04, 0, 0, 0.13, 0], lf: [0, 0, 0, 0.11, 0] })), KP(20, 'out2', kneel), KP(32, 'io', st)] : [KP(4, 'io', pose(from(f), { p: [-0.1, -0.40, 0], b: [0, -112, 0], c: [0, 40, 0], h: [0, 26, 0], rf: [0.24, 0.12, 0, 0.32, 0], lf: [0.24, -0.12, 0, 0.32, 0], rh: [0.2, 0.2, 0.2], lh: [0.2, 0.2, -0.2] })), KP(8, 'lin', pose(from(f), { p: [-0.1, 0.0, 0], b: [0, -172, 0], c: [0, 44, 0], h: [0, 32, 0], rf: [0.24, 0.12, 0, 0.38, 0], lf: [0.24, -0.12, 0, 0.38, 0], rh: [0.2, 0.1, 0.2], lh: [0.2, 0.1, -0.2] })), KP(11, 'lin', pose(from(f), { p: [-0.1, 0.10, 0], b: [0, -226, 0], c: [0, 46, 0], h: [0, 34, 0], rf: [0.22, 0.12, 0, 0.40, 0], lf: [0.22, -0.12, 0, 0.40, 0], rh: [0.2, -0.1, 0.16], lh: [0.2, -0.1, -0.16] })), KP(15, 'lin', pose(from(f), { p: [-0.1, -0.20, 0], b: [0, -294, 0], c: [0, 44, 0], h: [0, 26, 0], rf: [0.20, 0.12, 0, 0.44, 0], lf: [0.20, -0.12, 0, 0.44, 0], rh: [0.2, -0.1, 0.14], lh: [0.2, -0.1, -0.14] })), KP(22, 'out2', add(kneel, { b: [0, -360, 0] })), KP(32, 'io', add(st, { b: [0, -360, 0] }))]), st, from(f));
   }
   A.splat = trk(d.splat ?? [K(2, 'out3', { hl: 0, p: [-0.02, -0.02, 0], b: [0, -8, 0], c: [0, -18, 0], h: [0, -24, 0], rh: [-0.18, 0.10, 0.44], lh: [-0.18, 0.06, -0.44], rf: [-0.02, 0.18, -30, 0, 0], lf: [0.12, -0.16, 10, 0, 0], g: [0.4, 0.4], f: 'pain' }), K(14, 'io', { p: [0.02, -0.16, 0], b: [0, 2, 0], c: [0, 10, 0], h: [0, 26, 0], rh: [-0.05, -0.30, 0.34], lh: [-0.05, -0.32, -0.32], f: 'shut' }), K(46, 'io', { p: [0.06, -0.34, 0], b: [0, 14, 0], c: [0, 20, 0], h: [0, 22, 0], rh: [0.05, -0.40, 0.24], lh: [0.05, -0.42, -0.22] })], st, st);
   A.breakA = trk(d.breakA ?? [KP(4, 'out3', add(st, { p: [-0.10, -0.03, 0], b: [0, -10, 0], c: [-10, -14, 0], rh: [-0.08, 0.14, 0.18], lh: [-0.08, 0.14, -0.18], f: 'strain' })), KP(14, 'io', add(st, { p: [-0.05, -0.06, 0], c: [0, 4, 0] })), KP(28, 'io', st)], st, st);

@@ -1,7 +1,7 @@
 // The body: turns a pose (a flat list of numbers) into bones. Plain maths, no graphics, so the rules can use it too.
 // Space: the fighter faces +x, y up, +z is their right. Metres, degrees.
 
-const { sin, cos, sqrt, abs, max, min, atan2, acos, PI } = Math;
+const { sin, cos, sqrt, abs, max, min, atan2, acos, hypot, PI } = Math;
 export const RAD = PI / 180;
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -138,7 +138,7 @@ export class Rig {
     this.drive = {}; for (const [n, x, y, z, ch, a0, a1] of data.meta?.drive ?? []) this.drive[this.ix[n]] = { ax: [x, y, z], ch, a0: a0 * RAD, d: (a1 - a0) * RAD }; // ribs of an umbrella, a book's covers: turned by one of the six own numbers
     this.hide = {}; for (const [n, ch] of data.meta?.hide ?? []) this.hide[this.ix[n]] = ch;
     this.hold = { R: null, L: null };
-    const M = data.meta?.S; this.headR = M?.headR ?? 0.27; this.headOff = [0.012, M?.headUp ?? 0.21, 0]; this.hc = [0, 9, 0]; this.give = [0, 0, 0.3]; this.pull = { R: 0, L: 0 }; this.ran = { R: 0, L: 0 };
+    const M = data.meta?.S; this.headR = M?.headR ?? 0.27; this.headOff = [0.012, M?.headUp ?? 0.21, 0]; this.floor = null; this.hc = [0, 9, 0]; this.give = [0, 0, 0.3]; this.pull = { R: 0, L: 0 }; this.ran = { R: 0, L: 0 };
     const w = data.meta?.wpn ?? {}; this.wlen = {}; for (const k of ['R', 'L']) if (w[k]) this.wlen[k] = [w[k].y1, ...(w[k].tail ? [w[k].tail] : [])]; this.staff = (w.R?.tail ?? 0) < -0.5 ? w.R.y0 - 0.12 : 0; // a long shaft runs through the hands, a hilt does not
   }
 
@@ -168,6 +168,17 @@ export class Rig {
     const hd = hw >= 1 ? want : hw <= 0 ? with_ : Q.slerp(with_, want, hw);
     P[N] = V.add(P[C], Q.rot(R[C], this.off[N])); R[N] = Q.slerp(R[C], hd, 0.45);
     P[HD] = V.add(P[N], Q.rot(R[N], this.off[HD])); R[HD] = hd; this.hc = V.add(P[HD], Q.rot(hd, this.headOff));
+    // A big round head needs room on the ground: the back bends until it rests there; upside down, where bending does not help, the whole body rises.
+    const fl = this.floor;
+    if (fl != null && this.hc[1] < fl + this.headR - 0.02) {
+      const a = P[SP], d = V.sub(this.hc, a), l = V.len(d), want = fl + this.headR - 0.02 - this.hc[1], flat = hypot(d[0], d[2]) / l;
+      const now = Math.asin(clamp(d[1] / l, -1, 1)), to = Math.asin(clamp((d[1] + want) / l, -1, 1)); const th = min(to - now, 0.75) * smooth(0.4, 1, flat);
+      if (th > 1e-4) {
+        const n = V.unit([-d[2], 0, d[0]]); const q = Q.axis(n[0], n[1], n[2], th); // d x up: turns d towards up
+        for (const i of [C, N, HD]) { P[i] = V.add(a, Q.rot(q, V.sub(P[i], a))); R[i] = Q.mul(q, R[i]); } R[SP] = Q.mul(Q.axis(n[0], n[1], n[2], th * 0.5), R[SP]); this.hc = V.add(P[HD], Q.rot(R[HD], this.headOff));
+      }
+      const up = fl + this.headR - 0.02 - this.hc[1]; if (up > 1e-4) { for (const i of [H, SP, C, N, HD]) P[i] = [P[i][0], P[i][1] + up, P[i][2]]; this.hc[1] += up; }
+    }
     const air = s[CH.air];
     const frame = air > 0 ? Q.slerp(turn, R[H], air) : turn;
     const anchor = V.add(P[C], Q.rot(R[C], this.anchor));
@@ -224,6 +235,7 @@ export class Rig {
     }
     const grab = k === 'R' ? o.grabR : o.grabL; const gw = s[k === 'R' ? CH.gr : CH.gl];
     if (grab && gw > 0) target = V.lerp(target, grab, gw);
+    else if (this.floor != null && !hold && target[1] < this.floor + 0.05) target = [target[0], this.floor + 0.05, target[2]]; // the palm stops at the ground
     const to0 = V.sub(target, base); const d0 = V.len(to0) || 1e-6; const u0 = V.mul(to0, 1 / d0);
     const q = clamp(d0 / reach, 0, 1.25); const up = V.dot(u0, Q.rot(R[C], [0, 1, 0]));
     const sh = V.add(V.mad(base, u0, 0.05 * q * q), Q.rot(R[C], [0, 0.032 * smooth(-0.35, 0.8, up), 0]));
@@ -294,6 +306,7 @@ export class Rig {
     if (air > 0) { // tumbling: feet are set from the hips
       const aq = Q.mul(R[H], Q.body(yaw - s[CH.turn], pitch, 0)); const ap = V.add(P[H], Q.rot(R[H], [x, y - this.hipY, z]));
       ank = V.lerp(ank, ap, air); fq = Q.slerp(fq, aq, air);
+      if (this.floor != null) { const lo = min(Q.rot(fq, [-0.05, -A.ankle, 0])[1], Q.rot(fq, [A.toe[0] + 0.05, -A.ankle, 0])[1]) + ank[1]; if (lo < this.floor) ank = [ank[0], ank[1] + this.floor - lo, ank[2]]; } // and so does the sole
     }
     const kn = s[k === 'R' ? CH.kr : CH.kl]; const fw = Q.rot(fq, [1, 0, 0]);
     const hf = Q.rot(R[H], [1, 0, 0]); const out = Q.rot(air > 0.5 ? R[H] : turn, [0, 0, A.z]);

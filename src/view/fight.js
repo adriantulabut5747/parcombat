@@ -66,17 +66,24 @@ export class FightView {
   // Who lies on the floor does not lie inside the other's legs: the body slides out by the shortest way, and comes back while it gets up.
   floor(i, dt, S) {
     const f = S.p[i], e = S.p[1 - i], a = this.A[i], v = this.V[i], o = this.V[1 - i], w = (this.out ??= [[0, 0, 0], [0, 0, 0]])[i], off = a.off; const lies = f.act === A.DOWN || (f.act === A.HURT && f.hk === HK.CR && f.t > 16) || (f.act === A.AIR && f.vy < 0 && f.y < 0.3);
-    if (!lies || HELD.has(e.act) && e.act !== A.DOWN || e.hid > 0 || !o.mesh.visible || e.y > 0.4) { w[0] = w[1] = 0; w[2] = 0; if (HELD.has(f.act) && f.act !== A.DOWN) off[0] = off[1] = 0; else { const k = Math.pow(f.act === A.IDLE || f.act === A.GETUP ? 0.90 : 0.86, dt); for (const j of [0, 1]) off[j] = Math.abs(off[j]) < 0.003 ? 0 : off[j] * k; } return; }
+    if (!lies || HELD.has(e.act) && e.act !== A.DOWN || e.hid > 0 || !o.mesh.visible || e.y > 0.4) { w[0] = w[1] = 0; w[2] = 0; if (HELD.has(f.act) && f.act !== A.DOWN) off[0] = off[1] = 0; else if (f.act === A.ATK && !HELD.has(e.act) && !(e.hid > 0) && !(f.hid > 0) && Math.abs(f.x - e.x) < 1 && this.sunk(i, off, dt)) return; else { const k = Math.pow(f.act === A.IDLE || f.act === A.GETUP ? 0.90 : 0.86, dt); for (const j of [0, 1]) off[j] = Math.abs(off[j]) < 0.003 ? 0 : off[j] * k; } return; }
     if (Math.abs(f.x - e.x) < 2.2 && (w[2] -= dt) <= 0) { w[2] = 3; const B = capsules(v), L = capsules(o), H = this.sim.half; let best = 1e9, bx = w[0], bz = w[1];
       const cost = (x, z) => { let s = 0; const dx = x - off[0], dz = z - off[1]; for (const p of B) for (const q of L) { const d = p[2] + q[2] + 0.01 - between(p[0], p[1], q[0], q[1], dx, dz); if (d > 0) s += d * d * 30 + d; } return s * 3 + Math.hypot(x, z) * 0.22 + Math.hypot(x - w[0], z - w[1]) * 0.10; };
       for (const m of [0, 0.12, 0.24, 0.36, 0.48]) for (let k = 0; k < (m ? 12 : 1); k++) { const x = m * Math.cos(k * 0.5236), z = m * Math.sin(k * 0.5236) * 0.85; if (Math.abs(f.x + x) > H + 0.02 && x * f.x > 0) continue; const c = cost(x, z); if (c < best) { best = c; bx = x; bz = z; } } if (best < cost(w[0], w[1]) - 1e-6) { w[0] = bx; w[1] = bz; } }
     const x = w[0] - off[0], z = w[1] - off[1], l = Math.hypot(x, z), k = Math.min(1, 0.05 * dt / Math.max(l, 1e-4), 0.22 * dt); off[0] += x * k; off[1] += z * k;
   }
 
+  // Who runs into a blow does not end up inside the other: trunk and head are held back by as much as they would sink in.
+  sunk(i, off, dt) {
+    const S = this.sim.S, f = S.p[i], e = S.p[1 - i], B = capsules(this.V[i]), L = capsules(this.V[1 - i]), n = Math.hypot(f.fx, f.fz) || 1, ux = -f.fx / n, uz = -f.fz / n, now = off[0] * ux + off[1] * uz; let k = 0;
+    const deep = (m) => { const x = ux * m - off[0], z = uz * m - off[1]; for (const [p, q, free] of [[0, 0, 0.09], [0, 5, 0.09], [5, 0, 0.09], [5, 5, 0.10]]) if (B[p][2] + L[q][2] - between(B[p][0], B[p][1], L[q][0], L[q][1], x, z) > free) return true; return false; };
+    while (k < 0.44 && deep(k)) k += 0.04; if (k === 0 && now < 0.01) return false; const h = now + (k - now) * (1 - Math.pow(k > now ? 0.45 : 0.94, dt)); off[0] = ux * h; off[1] = uz * h; return true;
+  }
+
   caught(c) {
     const v = this.V[c.d], a = this.A[c.d]; if (this.sim.S.p[c.d].act !== A.AIR) { this.catch_ = null; return; } const s = this.seg(c.w, c.at, this.A[c.w].pose); let P = [c.x, c.y, c.z]; if (s && c.at !== 'chest') { let u = 0, bd = 9; for (let i = 0; i <= 8; i++) { const q = s[0].map((x, k) => x + (s[1][k] - x) * i / 8), d = Math.hypot(q[0] - c.x, q[1] - c.y, q[2] - c.z); if (d < bd) { bd = d; u = i / 8; } } if (bd < 0.8) P = s[0].map((x, k) => x + (s[1][k] - x) * u); }
     let b = 9, g = null; for (const [j, o, r] of BODY) { const q = v.world(j, j === 'head' ? v.rig.headOff : o), R = (j === 'head' ? v.rig.headR : r) * v.size, d = [P[0] - q[0], P[1] - q[1], P[2] - q[2]], l = Math.hypot(d[0], d[1], d[2]) || 1e-3; if (l - R < b) { b = l - R; g = d.map((x) => x / l); } }
-    if (b > 0.02) { const k = Math.min(b, 0.6) * (c.n > 2 ? 0.7 : 1), m = g.map((x) => x * k); for (let i = 0; i < 3; i++) a.mag[i] += m[i]; v.place(v.x + m[0], v.y + m[1], v.z + m[2], v.yaw, v.side); } if (--c.n <= 0) this.catch_ = null;
+    if (b > 0.02) { const k = Math.min(b, 0.6) * (c.n > 2 ? 0.7 : 1), m = g.map((x) => x * k); if (v.y >= 0) m[1] = Math.max(m[1], -v.y); for (let i = 0; i < 3; i++) a.mag[i] += m[i]; v.place(v.x + m[0], v.y + m[1], v.z + m[2], v.yaw, v.side); } if (--c.n <= 0) this.catch_ = null;
   }
 
   // A blow ends where it lands. A blade or shaft that would come out behind the other is drawn back along itself, so its end stays just under the surface; one that is only held stays outside.

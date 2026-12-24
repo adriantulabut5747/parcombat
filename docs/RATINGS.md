@@ -64,3 +64,12 @@ Looked at: eleven whole figures in the light of stages they had not been judged 
 | Camera | 8.5 | in some pairings an attacker's front foot was under the lower edge in 2 to 3.5 % of frames | the camera watches the feet and dips by what is missing | 9 (0.1 to 0.6 %) |
 | Interface | 8.5 | on a computer the winner's brow and fists touched the numbers of the result | the winner steps aside | 9 |
 | Everything else in the list | 9 each | – | – | 9 each; sound, music, real phones, live page, real room service: no score, see round 1 |
+
+## Round 6 (version 19, judged again from nothing, other angles: every move measured on its own, bodies against the ground)
+| What | Score before | Worst thing seen | What was done | Score after |
+|---|---|---|---|---|
+| Animation | 7 | lying and rising bodies sank into the ground: the round head 15 to 17 cm deep while lying, up to half a metre while rolling; Bourbon's Tumbling Stone rolled with his head in the mud | the skeleton knows the floor: the back bends until the head rests on it, soles and palms stop at it; Bourbon's roll and the backward roll written anew | 9 (nothing deeper than an elbow for a frame or two in 126,000 looked at) |
+| Throws | 7 | after 12 of 33 throws the body flipped from face to back in three frames; after 11 it spun half round on the floor | how a victim lies is read off the last pose; who lies the other way round stays so and turns while getting up | 9 |
+| Joins between bodies | 8.5 | runners ended up inside the other's trunk in 1 to 1.4 % of attack frames | the runner is held back by what he would sink in | 9 (0.2 to 0.7 %) |
+| Planted feet | 8.5 | Ken, Bourbon and Shade dragged a foot 11 to 28 cm when getting up from a diving move | the legs swing through the air, then stand | 9 |
+| Skills, lowest picture qualities | 9 | – | all eleven skills and both weak-phone qualities looked at | 9 |

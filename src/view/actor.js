@@ -69,7 +69,7 @@ export class Actor {
     // the rules may face the foe in one step: the body comes round over a few
     else if (!this.first) { const c = f.fx * this.px + f.fz * this.pz, s = (this.pz * f.fx - this.px * f.fz) * f.side; const d = -Math.atan2(s, c) * 57.29578; if (Math.abs(d) > 2.5) { this.flipE = this.flipE * ease(this.flip) + d; this.flip = 1; this.flipN = 8; } }
     this.px = f.fx; this.pz = f.fz;
-    { const e = this.flip > 0 ? this.flipE * ease(this.flip) / 57.29578 : 0, c = Math.cos(e), s = Math.sin(e); this.cx = f.fx * c + f.fz * f.side * s; this.cz = f.fz * c - f.fx * f.side * s; this.flip = Math.max(0, this.flip - dt / this.flipN); }
+    { const e = this.flip > 0 ? this.flipE * ease(this.flip) / 57.29578 : 0, c = Math.cos(e), s = Math.sin(e); this.cx = f.fx * c + f.fz * f.side * s; this.cz = f.fz * c - f.fx * f.side * s; if (f.act !== A.DOWN || Math.abs(this.flipE) < 60) this.flip = Math.max(0, this.flip - dt / this.flipN); } // who lies the other way round stays so, and turns when rising
     // guard comes up as soon as a blow is on its way
     const threat = o && o.act === A.ATK && Math.abs(o.x - f.x) < 2.4 && o.t < (sim.env.ch[1 - this.i].moves[o.mv].i0 ?? 0) + 4; const back = f.act === A.WALKB || (f.act === A.CROUCH && f.t > 6);
     const gw = threat && back ? 1 : 0; this.guard += (gw - this.guard) * Math.min(1, 0.4 * dt); if (this.guard > 0.01) { const g = f.act === A.CROUCH ? F.A.guardLP : F.A.guardP; for (let j = 0; j < NCH; j++) if (j < CH.rf || j >= CH.g) p[j] += (g[j] - p[j]) * this.guard; }
@@ -86,7 +86,7 @@ export class Actor {
     const yaw = Math.atan2(-this.cz, this.cx * f.side); const w0 = S.freeze > 0 && this.shake > 0 && (f.act === A.HURT || f.act === A.AIR || f.act === A.SPLAT || f.act === A.BLOCK || f.act === A.CBLOCK) ? Math.sin(S.freeze * 2.6) * 0.004 * this.shake : 0; if (S.freeze <= 0) this.shake = 0;
     X += this.off[0]; Z += this.off[1]; this.stand(p, q, f, X, Z, dt);
     const g = this.mag; if (this.first || (g[1] === 0 && g[0] === 0 && g[2] === 0)) g.fill(0); else { const k = Math.pow(f.act === A.AIR ? 0.90 : 0.62, dt); for (let j = 0; j < 3; j++) g[j] = Math.abs(g[j]) < 0.002 ? 0 : g[j] * k; }
-    v.place(X + w0 + g[0], Y + g[1], Z + g[2], yaw, f.side); this.first = false; return p;
+    v.place(X + w0 + g[0], Y >= 0 ? Math.max(0, Y + g[1]) : Y + g[1], Z + g[2], yaw, f.side); this.first = false; return p;
   }
 
   airPose(p, f, t) { // rises folded, hangs, drops shoulders first; turned over by the speed it has

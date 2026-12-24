@@ -90,3 +90,7 @@ Every sound the fight can ask for was played in the running game and measured (l
 - Two big heads never share one place: the upper bodies lean apart, the feet stay (`room` in the same file).
 - A blow on its way never carries its owner past the other body (`ahead` in `src/sim/sim.js`).
 
+
+## The floor
+`FighterView.update` tells the skeleton where the ground is (`rig.floor`). After the spine is set, `Rig.solve` looks whether the round head would lie in it: the back bends upwards from the waist; the more upright the line from waist to head (a roll, a headstand), the more the whole body is lifted instead. Palms and, for tumbling bodies, soles stop at the same height. The pull that brings a victim to the fist (`mag`) never goes below the floor either.
+How a thrown fighter ends up (on the back or on the face) is read off the last pose in `fighter()` in `kit.js`, so rules and picture cannot disagree. Checks: move the feet of every attack (no low foot may travel more than 10 cm in one step), count every joint below the ground in bot fights.
