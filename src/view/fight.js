@@ -13,6 +13,7 @@ import { Props } from './props.js';
 export const BASE = { url: '', v: '' };
 const STEEL = [1, 0.80, 0.48], AIRC = [1, 0.94, 0.84];
 
+const BODY = [['head', null, 0], ['chest', [0, 0, 0], 0.17], ['spine', [0, 0, 0], 0.16], ['hips', [0, 0, 0], 0.17], ['thighR', [0, -0.12, 0], 0.09], ['thighL', [0, -0.12, 0], 0.09], ['shinR', [0, -0.1, 0], 0.07], ['shinL', [0, -0.1, 0], 0.07]]; // for the place where a blow meets a falling body
 export class FightView {
   constructor(gfx, sound) { this.g = gfx; this.snd = sound ?? (() => {}); this.L = gfx.L; this.cam = new Camera(); this.fx = new Particles(this.L); this.trails = [new Trail(), new Trail()]; this.V = []; this.A = []; this.flash = [0, 0]; this.foley = new Foley(); this.dim = 0; this.bars = 0; this.zoom = 0; this.black = 0; this.q = gfx.q; this.ev = []; this.t = 0; this.shotSide = 1; this.kills = 0; }
   get soft() { return this.calm ? 0.18 : 1; }
@@ -27,7 +28,7 @@ export class FightView {
   // compile everything once so the first blow does not stutter
   warm() { const s = this.g.scene; for (const t of this.trails) t.mesh.visible = true; this.fx.g.instanceCount = 1; try { this.g.r.compile(s, this.g.cam); } catch { /* draws anyway */ } }
   dispose() { if (!this.stage) return; const S = this.g.scene; S.remove(this.stage.root, this.fx.mesh); for (const v of this.V) { S.remove(v.mesh); v.dispose(); } for (const t of this.trails) { S.remove(t.mesh); t.clear(); } for (const r of this.ropes) S.remove(r.mesh); this.props.dispose(); this.stage.dispose(); this.stage = null; this.fx.p.length = 0; this.ready = false; }
-  attach(sim) { this.sim = sim; this.low = 0; for (const a of this.A) a.reset(); this.cam.reset(); this.fx.p.length = 0; for (const t of this.trails) t.clear(); this.dim = 0; this.bars = 0; this.shot = null; this.hits = 0; }
+  attach(sim) { this.sim = sim; this.low = 0; for (const a of this.A) a.reset(); this.cam.reset(); this.fx.p.length = 0; for (const t of this.trails) t.clear(); this.catch_ = null; this.dim = 0; this.bars = 0; this.shot = null; this.hits = 0; }
 
   // ends of the blade (or limb) in the world
   seg(i, at, p) {
@@ -46,6 +47,13 @@ export class FightView {
       const f = S.p[i], v = V[i], l = this.lean[i]; const k = need * (i ? s1 : -s0) / (s0 + s1); const tx = nx * k, tz = nz * k; const e = 1 - Math.pow(need > 0.001 ? 0.42 : 0.84, dt); l[0] += (tx - l[0]) * e; l[1] += (tz - l[1]) * e;
       const g = v.rig.give; g[2] += ((f.y > 0.05 || f.act === A.DOWN || f.act === A.GETUP ? 1 : 0.3) - g[2]) * Math.min(1, 0.25 * dt);
     }
+  }
+
+  // A falling body that is struck is caught by the blow: it goes to the blade or fist in the stop of the hit and is let go again.
+  caught(c) {
+    const v = this.V[c.d], a = this.A[c.d]; if (this.sim.S.p[c.d].act !== A.AIR) { this.catch_ = null; return; } const s = this.seg(c.w, c.at, this.A[c.w].pose); let P = [c.x, c.y, c.z]; if (s && c.at !== 'chest') { let u = 0, bd = 9; for (let i = 0; i <= 8; i++) { const q = s[0].map((x, k) => x + (s[1][k] - x) * i / 8), d = Math.hypot(q[0] - c.x, q[1] - c.y, q[2] - c.z); if (d < bd) { bd = d; u = i / 8; } } if (bd < 0.6) P = s[0].map((x, k) => x + (s[1][k] - x) * u); }
+    let b = 9, g = null; for (const [j, o, r] of BODY) { const q = v.world(j, j === 'head' ? v.rig.headOff : o), R = (j === 'head' ? v.rig.headR : r) * v.size, d = [P[0] - q[0], P[1] - q[1], P[2] - q[2]], l = Math.hypot(d[0], d[1], d[2]) || 1e-3; if (l - R < b) { b = l - R; g = d.map((x) => x / l); } }
+    if (b > 0.02) { const k = Math.min(b, 0.5) * (c.n > 2 ? 0.7 : 1), m = g.map((x) => x * k); for (let i = 0; i < 3; i++) a.mag[i] += m[i]; v.place(v.x + m[0], v.y + m[1], v.z + m[2], v.yaw, v.side); } if (--c.n <= 0) this.catch_ = null;
   }
 
   bow(i) { const v = this.V[i], l = this.lean[i], g = v.rig.give, q = Math.cos(v.yaw), r = Math.sin(v.yaw); g[0] = (v.side * q * l[0] - r * l[1]) / v.size; g[1] = (v.side * r * l[0] + q * l[1]) / v.size; }
@@ -69,7 +77,7 @@ export class FightView {
       const R = this.ropes[i]; const show = p[CH.x + 3]; const rp = this.chars[i].rope; if (show > 0.02 && vis) { const t = v.toWorld([p[CH.x], p[CH.x + 1] + p[CH.y], p[CH.x + 2]]); const h = v.world(rp?.from ?? 'handL', rp?.off ?? [0, 0, 0]); if (!R.mesh.visible) R.first = true; const tip = h.map((q, k) => q + (t[k] - q) * Math.min(1, show)); R.set(h, tip, rp?.slack ?? 1.04, dt * (live || 0.1)); R.mesh.visible = true; } else { R.mesh.visible = false; }
       // steps
       if (a.stepped && f.y < 0.02 && vis && S.ph !== PH.MATCH) { const q = a.stepAt ?? [f.x, f.z, 0]; this.step(q[0], q[1], q[2] > 0.045 ? 1 : 0.5, i); }
-      if (i === order[1]) this.room(dt, S);
+      if (i === order[1]) { this.room(dt, S); if (this.catch_) this.caught(this.catch_); }
       for (let k = 0; k < 2; k++) { const ft = v.world(k ? 'footL' : 'footR', [0.04, -0.06, 0]); const q = stage.shared.uFoot.value[i * 2 + k]; q.set(ft[0], ft[2], 0.13 + clamp(ft[1], 0, 1) * 0.3, vis ? clamp(1 - ft[1] * 1.6, 0, 1) * 0.9 : 0); }
     }
     this.props.update(dt * (S.freeze > 0 ? 0.1 : slow), S); fx.step(dt * (S.freeze > 0 ? 0.35 : slow), 0.01 * stage.shared.uWind.value); stage.update(dt, sim, this); this.camera(dt, S);
@@ -96,7 +104,7 @@ export class FightView {
     const { fx, cam, V, chars, stage } = this; const F = this.g.post.final.uniforms; const st = stage.def; const nm = (i) => chars[i];
     switch (e.k) {
       case 'hit': {
-        const w = e.who, d = e.d, S = this.sim.S; const dir = e.nx ?? S.p[w].side; const pow = e.pow; this.flash[d] = pow >= 3 ? 0.24 : 0.14; this.A[d].kick((e.dir ?? 1) * 1, e.lv ?? 1, pow); if (e.wpn) fx.sparks(e.x - dir * 0.06, e.y, e.z + 0.12, dir, pow, chars[w].spark ?? STEEL); if (!e.wpn || pow >= 3) fx.blow(e.x - dir * 0.04, e.y, e.z + 0.14, dir, pow, AIRC);
+        const w = e.who, d = e.d, S = this.sim.S; if (S.p[w].act === A.ATK && !e.thr) { const h = chars[w].moves[S.p[w].mv]?.hits; const at = h?.find((q) => S.p[w].t >= q.i && S.p[w].t <= q.i + q.a)?.at[0]; if (at) this.catch_ = { w, d, at, x: e.x, y: e.y, z: e.z, n: 3 }; } const dir = e.nx ?? S.p[w].side; const pow = e.pow; this.flash[d] = pow >= 3 ? 0.24 : 0.14; this.A[d].kick((e.dir ?? 1) * 1, e.lv ?? 1, pow); if (e.wpn) fx.sparks(e.x - dir * 0.06, e.y, e.z + 0.12, dir, pow, chars[w].spark ?? STEEL); if (!e.wpn || pow >= 3) fx.blow(e.x - dir * 0.04, e.y, e.z + 0.14, dir, pow, AIRC);
         cam.kick(pow, dir); if (pow >= 3 || e.ctr) { F.hit.value = pow >= 4 ? 1 : 0.55; const q = this.project(e.x, e.y, e.z); F.hitP.value.set(q[0], q[1]); } if (e.ko || e.cine && pow >= 5) { F.flash.value = 0.55 * this.soft; } if (e.ctr) fx.add({ c: C.RING, x: e.x, y: e.y, z: e.z + 0.15, s: 0.15, gs: 0.09, col: [1, 0.45, 0.15], a: 0.9, l: 14, glow: 1, fi: 0 });
         if (st.wet && pow >= 2) for (let i = 0; i < 8 * pow; i++) { const a = Math.random() * 6.3; fx.add({ c: C.DROP, x: e.x, y: e.y, z: e.z + 0.1, vx: Math.cos(a) * 0.03 + dir * 0.02, vy: Math.sin(a) * 0.03 + 0.02, vz: 0.01, g: 0.003, s: 0.008 + Math.random() * 0.012, st: 1, col: [1.3, 1.5, 1.8], a: 0.7, l: 20 }); } if (nm(d).shed) nm(d).shed(fx, e, dir); this.sound('hit', { x: e.x, pow, w: e.wpn, lv: e.lv, ctr: e.ctr, ko: e.ko, by: chars[w].id, on: chars[d].id, thr: e.thr }); if (!e.ko) this.sound('hurt', { x: e.x, id: chars[d].id, pow }); break; }
       case 'block': { const dir = this.sim.S.p[e.who].side; fx.sparks(e.x - dir * 0.18, e.y, e.z + 0.14, -dir, e.wpn ? 1.4 : 0.6, e.wpn ? [0.8, 0.9, 1] : [0.9, 0.85, 0.75]); this.A[e.d].shake = 1; cam.kick(e.pow * 0.45, dir); this.sound('block', { x: e.x, pow: e.pow, w: e.wpn }); break; }

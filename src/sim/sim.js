@@ -74,7 +74,7 @@ export class Sim {
     // who is free turns to the other first, so both see the same picture
     for (const f of s.p) { const o = this.opp(f); if (this.canTurn(f)) this.face(f, o, 1); }
     this.act(a, b); this.act(b, a);
-    this.move(a, b); this.move(b, a); this.unwind(a, b); this.collide(a, b);
+    this.move(a, b); this.move(b, a); this.unwind(a, b); this.collide(a, b); this.ahead(a, b); this.ahead(b, a);
     const ha = this.scan(a, b), hb = this.scan(b, a);
     if (ha) this.land(a, b, ha); if (hb) this.land(b, a, hb);
     entStep(this);
@@ -338,6 +338,12 @@ export class Sim {
     const rot = (o, i, j) => { const x = o[i], z = o[j]; o[i] = x * c + z * s; o[j] = z * c - x * s; }; for (const f of [a, b]) { f.x -= mx; f.z -= mz; rot(f, 'x', 'z'); f.x += mx; f.z += mz; rot(f, 'fx', 'fz'); rot(f, 'vx', 'vz'); rot(f, 'pvx', 'pvz'); }
   }
 
+  // a blow on its way never carries its owner past the other body
+  ahead(f, o) {
+    if (f.act !== A.ATK || f.hid > 0 || o.hid > 0 || o.act === A.DOWN || o.y > 0.9 || f.conn) return; const m = this.moveOf(f); if (m.thr || !m.hits.length || f.t > m.i0 + m.hits[0].a) return;
+    const d = (o.x - f.x) * f.fx + (o.z - f.z) * f.fz; if (d >= 0.16 || d < -0.45 || abs((o.x - f.x) * f.fz - (o.z - f.z) * f.fx) > 0.4) return; const q = min(0.16 - d, 0.2), H = this.half; f.x = max(-H, min(H, f.x - f.fx * q)); f.z -= f.fz * q;
+  }
+
   collide(a, b) {
     const no = (f) => f.act === A.THROW || f.act === A.THROWN || f.act === A.CINE || f.act === A.VICTIM || f.y > 0.75 || f.hid > 0; if (no(a) || no(b)) return;
     const down = a.act === A.DOWN || b.act === A.DOWN; let D = down ? 0.55 : MIND; for (const f of [a, b]) if (f.act === A.ATK) { const n = this.moveOf(f).near; if (n && f.t < this.moveOf(f).i0 + 16) D = min(D, n); } let dx = b.x - a.x, dz = b.z - a.z; let l = sqrt(dx * dx + dz * dz); if (l >= D) return; if (l < 1e-4) { dx = a.side; dz = 0; l = 1; }
@@ -373,7 +379,7 @@ export class Sim {
       const dx = bx - ax, dz = bz - az; const L = dx * dx + dz * dz; let u = L > 1e-6 ? ((B.x - ax) * dx + (B.z - az) * dz) / L : 0; u = u < 0 ? 0 : u > 1 ? 1 : u;
       const px = ax + dx * u - B.x, pz = az + dz * u - B.z; const d = sqrt(px * px + pz * pz) - r - B.r; const y = ay + (by - ay) * u;
       let dy = 0; if (o.act === A.AIR || o.act === A.DOWN || o.y > 0.02) { dy = y < B.y0 ? B.y0 - y : y > B.y1 ? y - B.y1 : 0; if (dy > (o.act === A.DOWN ? 0.3 : 0.42)) continue; }
-      if (d < 0 && d < bd) { bd = d; const l = sqrt(px * px + pz * pz) || 1; const q = min(l, B.r * 0.8) / l; best = { x: B.x + px * q, y: max(B.y0, min(B.y1 + 0.05, y)), z: B.z + pz * q }; }
+      if (d < 0 && d < bd) { bd = d; const l = sqrt(px * px + pz * pz) || 1; const q = min(l, B.r * 0.8) / l; best = { x: B.x + px * q, y: max(B.y0, min(B.y1 + 0.05, y)), z: B.z + pz * q, hy: y }; }
     }
     return best;
   }
@@ -416,7 +422,7 @@ export class Sim {
     s.freeze = ko ? 14 : pow >= 4 ? 11 : pow === 3 ? 8 : pow === 2 ? 5 : 3; if (ctr) s.freeze += 3;
     const adv = ctr ? h.ch : h.oh; let st = rem + adv + (f.act === A.ATK ? 0 : 0);
     if (h.cine && !air && !ground) { this.beginCine(f, o, c); this.emit('cine', { who: wf }); return; }
-    this.emit('hit', { who: wf, d: wo, x: p.x, y: p.y, z: p.z, pow, lv: h.lv, kind: k, ctr, pun, jug: jug ? o.jug : 0, m: mv, dmg: d, adv, ko: ko ? 1 : 0, wpn: h.wpn, dir: h.dir, n: o.cmb, tot: o.cdmg, nx, nz });
+    this.emit('hit', { who: wf, d: wo, x: p.x, y: o.act === A.AIR ? p.hy ?? p.y : p.y, z: p.z, pow, lv: h.lv, kind: k, ctr, pun, jug: jug ? o.jug : 0, m: mv, dmg: d, adv, ko: ko ? 1 : 0, wpn: h.wpn, dir: h.dir, n: o.cmb, tot: o.cdmg, nx, nz });
     if (ko) { this.kill(o, f, h, nx, nz); return; }
     if (ground) { o.act = A.DOWN; o.t = 6; o.stun = max(o.stun, 16); o.wsh = 250; o.pvx = nx * 0.03; o.pvz = nz * 0.03; return; }
     if (o.act === A.SPLAT && k !== HK.KB && o.jug < JUGMAX) { o.t = 0; o.stun = max(14, 34 - o.jug * 4); o.wall = 2; return; }

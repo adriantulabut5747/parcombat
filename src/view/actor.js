@@ -17,7 +17,7 @@ class Foot { constructor() { this.x = 0; this.z = 0; this.yaw = 0; this.h = 0; t
 export class Actor {
   constructor(F, view, i) {
     this.F = F; this.v = view; this.i = i; this.pose = new Float64Array(NCH); this.tmp = new Float64Array(NCH); this.blend = new Blend(); this.key = ''; this.clock = Math.random() * 60; this.walk = 0; this.feet = [new Foot(), new Foot()]; this.first = true;
-    this.sp = new Float64Array(6); this.sv = new Float64Array(6); this.guard = 0; this.side = 0; this.flip = 0; this.lx = 0; this.lz = 0; this.gaze = 0; this.dust = []; this.shake = 0; this.landY = 0; this.hitN = 0; this.pt = 0; this.pa = -1; this.flipE = 0; this.flipN = 11; this.cx = 1; this.cz = 0; this.px = 1; this.pz = 0; this.rek = this.swap = false;
+    this.sp = new Float64Array(6); this.sv = new Float64Array(6); this.guard = 0; this.side = 0; this.flip = 0; this.lx = 0; this.lz = 0; this.gaze = 0; this.dust = []; this.shake = 0; this.landY = 0; this.hitN = 0; this.pt = 0; this.pa = -1; this.flipE = 0; this.flipN = 11; this.cx = 1; this.cz = 0; this.px = 1; this.pz = 0; this.rek = this.swap = false; this.mag = [0, 0, 0];
   }
   reset() { this.first = true; this.key = ''; this.blend = new Blend(); this.sp.fill(0); this.sv.fill(0); this.flip = 0; this.guard = 0; }
 
@@ -85,7 +85,8 @@ export class Actor {
     if (f.hid > 0) this.first = true;
     const yaw = Math.atan2(-this.cz, this.cx * f.side); const w0 = S.freeze > 0 && this.shake > 0 && (f.act === A.HURT || f.act === A.AIR || f.act === A.SPLAT || f.act === A.BLOCK || f.act === A.CBLOCK) ? Math.sin(S.freeze * 2.6) * 0.004 * this.shake : 0; if (S.freeze <= 0) this.shake = 0;
     this.stand(p, q, f, X, Z, dt);
-    v.place(X + w0, Y, Z, yaw, f.side); this.first = false; return p;
+    const g = this.mag; if (this.first || (g[1] === 0 && g[0] === 0 && g[2] === 0)) g.fill(0); else { const k = Math.pow(f.act === A.AIR ? 0.90 : 0.62, dt); for (let j = 0; j < 3; j++) g[j] = Math.abs(g[j]) < 0.002 ? 0 : g[j] * k; }
+    v.place(X + w0 + g[0], Y + g[1], Z + g[2], yaw, f.side); this.first = false; return p;
   }
 
   airPose(p, f, t) { // rises folded, hangs, drops shoulders first; turned over by the speed it has
