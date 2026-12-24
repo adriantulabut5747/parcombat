@@ -1,28 +1,25 @@
-"""Harry the Angler: a yellow sou'wester with a lamp on it, cracked oilskins, a grey beard full of salt, green waders, a long rod and a lantern."""
+"""Harry the Angler: a yellow sou'wester with a lamp on it, cracked oilskins, long grey hair full of salt, green waders, a long rod and a lantern."""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from lib.model import *; from lib.gear import *; from lib.hairdo import *
 
-OIL, OILD, GREEN, RED, GREY, SKIN = '#b8862a', '#7a5618', '#2f4334', '#ab2a22', '#a8a69f', '#ecb492'
+OIL, OILD, GREEN, RED, GREY, SKIN = '#b8862a', '#7a5618', '#2f4334', '#ab2a22', '#a8a69f', '#f0c09a'
 m = Model('harry'); b = Body(m, hipY=.790, headY=1.258, neckY=1.210, chestY=1.012, spineY=.892, shY=1.150, shW=.212, thigh=.346, shin=.330, limb=1.04, arm=1.04, chest=1.06, belly=1.12, hand=1.10, boot=1.20, headR=.268, hipW=.112, headUp=.212)
 S = b.S; hc = b.hc
 def face(c):
-    k = skin(c, SKIN, seed=3, age=.24); d = unit(c.P - hc); az = np.arctan2(d[..., 2], d[..., 0]); el = np.arcsin(np.clip(d[..., 1], -1, 1)); k.tint(np.array([.74, .62, .56], np.float32), ss(.08, .32, el) * .8)
+    k = skin(c, SKIN, seed=3, age=.14); d = unit(c.P - hc); az = np.arctan2(d[..., 2], d[..., 0]); el = np.arcsin(np.clip(d[..., 1], -1, 1)); k.tint(np.array([.74, .62, .56], np.float32), ss(.10, .34, el) * .55); st = fbm(c.P, 260, 2, 8); be = ss(-.24, -.40, el + .12 * np.cos(az * 1.4)) + ss(1.05, 1.25, np.abs(az)) * ss(.2, .0, el); k.paint(rgb('#c9c2b4'), np.clip(be, 0, 1) * ss(.05, .35, st) * .62); k.h += np.clip(be, 0, 1) * st * .0005
     for z in (-1, 1):
-        k.tint(np.array([1.02, .62, .55], np.float32), np.exp(-np.hypot((az - z * .60) / .24, (el + .20) / .14) ** 2) * .65)
+        k.tint(np.array([1.02, .62, .55], np.float32), np.exp(-np.hypot((az - z * .60) / .24, (el + .20) / .14) ** 2) * .42)
         for q in range(3): a = az * z - .72 - .03 * q; w = np.abs((el + .0) - (q - 1) * .75 * a); k.tint(np.array([.62, .45, .38], np.float32), ss(.010, .002, w) * ss(-.02, .02, a) * ss(.24, .12, a) * .5); k.h -= ss(.010, .002, w) * ss(-.02, .02, a) * ss(.24, .12, a) * .001
+    k.paint(rgb('#5d5a56'), ss(1.22, 1.30, np.abs(az) + .03 * np.sin(el * 60)) * ss(-.90, -.76, el + .06 * np.sin(np.abs(az) * 14)) * ss(1.0, .9, np.exp(-np.hypot((np.abs(az) - 1.55) / .22, (el + .12) / .24) ** 2) * 1.6))
     return k
-b.head(face, dens=1.35); b.nose(lambda c: skin(c, '#d07f62', seed=4), r=.034, el=-.16, out=.010); b.ears(lambda c: skin(c, '#d4947a', seed=5), az=1.55, el=-.12, r=.046)
+b.head(face, dens=1.35); b.nose(lambda c: skin(c, '#e9a988', seed=4), r=.034, el=-.16, out=.010); b.ears(lambda c: skin(c, '#e6ad8c', seed=5), az=1.55, el=-.12, r=.046)
 gh = lambda s, hi='#f1eee4': (lambda c: hair(c, rgb(GREY), rgb(hi), .0038, s, .62, .024))
 b.eyes(az=.39, el=.00, tall=.034, wide=.0180); b.neck(lambda c: skin(c, SKIN, seed=6, age=.2), r=.060)
 bx = lambda a, e, l=.012: b.onhead(a, e, l)[0]
 for z in (-1, 1):
     k = 'R' if z > 0 else 'L'; m.bone('brow' + k, 'head', bx(z * .40, .22)); lock(m, [bx(z * .16, .19, .010), bx(z * .34, .25, .022), bx(z * .56, .22, .024), bx(z * .72, .13, .020)], [(0, .009), (.4, .018), (1, .002)], [(0, .008), (.4, .013), (1, .001)], gh(10), 'brow' + k, center=hc, nu=9, nv=9, name='brow')
-    lock(m, [bx(z * .02, -.275, .012), bx(z * .20, -.33, .030), bx(z * .40, -.48, .036), bx(z * .50, -.66, .034)], [(0, .008), (.4, .027), (.8, .018), (1, .002)], [(0, .008), (.4, .018), (1, .002)], gh(12), 'head', center=hc, nu=10, nv=11, dens=1.05, name='tash')
-    for i, (a, e, L) in enumerate(((1.30, .02, .44), (1.72, .02, .56), (2.12, -.05, .56))): lock(m, [bx(z * a, e, .010), bx(z * (a + .03), e - L * .5, .024), bx(z * a, e - L, .022), bx(z * (a - .04), e - L - .15, .036)], [(0, .036), (.5, .040), (1, .003)], [(0, .012), (.5, .016), (1, .002)], gh(14 + i), 'head', center=hc, nu=9, nv=9, name='hair')
-for i, a in enumerate(np.linspace(2.5, TAU - 2.5, 5)): lock(m, [bx(a, -.05, .010), bx(a, -.40, .024), bx(a, -.72, .028), bx(a, -.95, .050)], [(0, .050), (.6, .046), (1, .003)], [(0, .012), (.5, .018), (1, .002)], gh(20 + i), 'head', center=hc, nu=9, nv=9, name='nape')
-for row, (e0, L, w, n) in enumerate(((-.40, .150, .040, 9), (-.62, .130, .040, 8), (-.84, .120, .036, 6))):       # a short full beard in three rows
-    for i, a in enumerate(np.linspace(-1.18 + row * .16, 1.18 - row * .16, n)):
-        e = e0 + .20 * (abs(a) / 1.2) ** 2 * (1.2 - row * .3); q = bx(a, e, .004); q1 = bx(a, e - .20, .030 - .004 * row); d = unit(q1 - hc); j = rnd(i + row * 11, 5) - .5; lock(m, [q, q1, q1 + v3(d[0] * .010, -L * .55, d[2] * .02 + j * .02), q1 + v3(-.006, -L, j * .05)], [(0, w * .6), (.4, w), (.8, w * .6), (1, .002)], [(0, .010), (.4, .020), (1, .002)], gh(30 + i + row * 9), 'head', center=hc - v3(0, .10, 0), nu=9, nv=9, dens=.95, name='beard')
+    for i, (a, e, L) in enumerate(((1.36, .02, .60), (1.74, .02, .74), (2.12, -.05, .74))): lock(m, [bx(z * a, e, .010), bx(z * (a + .03), e - L * .5, .024), bx(z * a, e - L, .022), bx(z * (a - .04), e - L - .15, .036)], [(0, .050), (.35, .046), (.75, .020), (1, .003)], [(0, .013), (.5, .014), (1, .002)], gh(14 + i), 'head', center=hc, nu=9, nv=9, name='hair')
+for i, a in enumerate(np.linspace(2.5, TAU - 2.5, 5)): lock(m, [bx(a, -.05, .010), bx(a, -.40, .024), bx(a, -.72, .028), bx(a, -.95, .050)], [(0, .062), (.45, .054), (.8, .026), (1, .003)], [(0, .012), (.5, .018), (1, .002)], gh(20 + i), 'head', center=hc, nu=9, nv=9, name='nape')
 def oil(c, s=40, col=OIL):       # waxed yellow canvas, cracked, dark in the folds, salt at the edges
     k = cloth(c, rgb(col), .0048, 'canvas', soft=.7, wear=.35, seed=s, rough=.42, fold=.003, folddir=(4, 9)); f1, f2, _ = voronoi(c.P + .02 * fbm(c.P, 20, 2, s)[..., None], 26, s + 1); cr = ss(.035, .0, f2 - f1) * ss(-.05, .25, fbm(c.P, 7, 3, s + 2)); k.tint(np.array([.46, .36, .28], np.float32), cr * .75); k.h -= cr * .0010; f = fbm(c.P, 11, 4, s + 3); k.tint(np.array([.70, .60, .50], np.float32), ss(.05, .35, f) * .55); k.rough = k.rough + .16 * f; return k
 # --- the sou'wester: long at the back, a brass lamp in front

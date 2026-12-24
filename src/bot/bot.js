@@ -73,7 +73,7 @@ export class Bot {
   pickStrike(dist, f, o) {
     const { b, mem, lv } = this; const st = mem.hi + 1, cr = mem.lo + mem.crb; const a = lv.adapt; const lowW = 0.7 + a * (st / (st + cr) - 0.4), midW = 1 + a * (cr / (st + cr) - 0.3) * 1.4;
     const c = b.strike.filter((m) => m.reach > dist - 0.05 && m.reach < dist + 1.4 && (!/^[r]/.test(m.id) || dist > 1.5) && !/^[ws]/.test(m.id)); if (!c.length) return null;
-    const m = this.pick(c, (q) => (q.lv === 2 ? lowW * 0.6 : q.lv === 1 ? midW : 0.9) * (q.i < 14 ? 1.5 : q.i < 18 ? 1 : 0.55) * (q.ob < -11 ? 0.55 - 0.1 * this.level : 1) * (q.id === this.last ? 0.35 : 1) * (q.k === HK.LA ? 0.5 : 1)); return m.k === HK.LA ? this.route(m.id) : this.string(m.id);
+    const m = this.pick(c, (q) => (q.lv === 2 ? lowW * 0.6 : q.lv === 1 ? midW : 0.9) * (q.i < 13 ? 2.1 : q.i < 15 ? 1.5 : q.i < 18 ? 1 : 0.55) * (q.ob < -11 ? 0.55 - 0.1 * this.level : 1) * (q.id === this.last ? 0.35 : 1) * (q.k === HK.LA ? 0.5 : 1)); return m.k === HK.LA ? this.route(m.id) : this.string(m.id);
   }
   neutral(S, f, o, dist, fw, bk, me) {
     const L = this.lv, M = this.b.M, m = this.mem; if (this.wait > 0) { this.wait--; if (this.holdT > 0) { this.holdT--; return this.hold; } }
@@ -85,13 +85,13 @@ export class Bot {
     if (dist < near + 0.35) {
       if (this.chance(eager)) {
         const thr = 0.16 + L.adapt * 0.14 * (m.hi / (m.hi + 4)) - L.adapt * 0.1 * (m.brk / (m.brk + 2)); if (dist < 1.12 && this.chance(thr)) { this.go([this.pick(['T', 'TF', 'TB'])]); this.wait = L.idle * 0.5; return this.p.step(S, me); }
-        if (this.chance(L.step * 0.5)) { const s = this.b.strike.filter((q) => /^s/.test(q.id)); this.p.dn = this.chance(0.5); this.go([this.pick(s).id]); return this.p.step(S, me); } if (this.chance(0.10)) { const w = this.b.strike.filter((q) => /^w/.test(q.id)); this.go([this.pick(w).id]); return this.p.step(S, me); }
+        if (this.chance(L.step * 0.5)) { const s = this.b.strike.filter((q) => /^s/.test(q.id) && (q.reach > dist - 0.1 || q.id === 'sF')); this.p.dn = this.chance(0.5); this.go([this.pick(s).id]); return this.p.step(S, me); } if (dist < 1.45 && this.chance(0.10)) { const w = this.b.strike.filter((q) => /^w/.test(q.id) && q.reach > dist - 0.1); if (w.length) this.go([this.pick(w).id]); if (w.length) return this.p.step(S, me); }
         const r = this.pickStrike(dist, f, o); if (r) { this.go(r); this.wait = this.r() * L.idle; return this.p.step(S, me); }
       }
       if (this.holdT-- <= 0) { const q = this.r(); this.hold = q < 0.24 + 0.44 * L.guard ? bk : q < 0.72 ? 0 : q < 0.80 ? B.D | bk : q < 0.90 ? fw : 0; this.holdT = 8 + this.r() * 22; if (this.chance(0.07) && this.level > 0) { this.tapN = 0; this.go([this.chance(0.6) ? '~b3' : '~u1', '~w3', '~b10']); } } return this.hold;
     }
     // too far: come closer in more ways than one
-    if (this.chance(eager * 0.55)) { const c = this.b.strike.filter((q) => (/^r/.test(q.id) ? q.reach + 0.7 : q.reach) > dist && q.reach > 1.3 && !/^[ws]/.test(q.id)); const q = this.pick(c, (z) => (z.ob < -13 ? 0.4 : 1) * (z.id === this.last ? 0.4 : 1)); if (q) { this.go(this.string(q.id)); this.wait = this.r() * L.idle; return this.p.step(S, me); } }
+    if (this.chance(eager * 0.45)) { const c = this.b.strike.filter((q) => (/^r/.test(q.id) ? q.reach + 0.7 : q.reach) > dist && q.reach > 1.3 && !/^[ws]/.test(q.id)); const q = this.pick(c, (z) => (/^r/.test(z.id) ? (dist > 1.9 ? 0.42 : 0.25) : 1) * (z.ob < -13 ? 0.5 : 1) * (z.id === this.last ? 0.4 : 1)); if (q) { this.go(this.string(q.id)); this.wait = this.r() * L.idle; return this.p.step(S, me); } }
     if (this.holdT-- <= 0) { const q = this.r(); const far = this.plan === 'range' ? 0.36 : this.plan === 'patient' ? 0.5 : 0.82; if (q < far) { this.hold = fw; if (this.level > 0 && dist > 2.2 && this.chance(0.4)) { this.go(['~f2', '~w2', '~f12']); return this.p.step(S, me); } } else if (q < far + 0.12) this.hold = 0; else if (q < far + 0.2 && this.level > 0) { this.go([this.chance(0.5) ? '~u2' : '~D8', '~w6']); return this.p.step(S, me); } else this.hold = bk; this.holdT = 10 + this.r() * 26; if (abs(f.x) > 4.6 && this.hold === bk) this.hold = fw; } return this.hold;
   }
   okizeme(S, f, o, dist, fw, bk, me) {

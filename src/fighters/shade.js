@@ -4,7 +4,7 @@ const st = pose(null, {
   p: [-0.04, -0.20, 0], b: [-32, 20, 0], c: [12, 16, 0], h: [0, -10, 0], hl: 1,
   rh: [0.30, -0.02, 0.12], re: [-0.3, -0.5, 1], rw: [0.35, 0.90, 0.25], lh: [0.12, -0.20, -0.26], le: [-1, -0.2, -0.6], lw: [0.6, 0.4, 0.4], lk: 0,
   rf: [-0.30, 0.17, -50, 0, 14], lf: [0.22, -0.10, 6, 0, 0], g: [1, 0.35], f: 'focus' });
-export default fighter({
+export default fighter({ lunge: {rH: 0.75, rL: 0.6, rF: 0.15, wH: 0.4, wF: 0.4, fFH: 0.5, bH: 0.2, H: 0.15, fF: 0.3, bF: 0.4, F: 0.1, dL: 0.3, fH: 0.15, sH: 0.2, sL: 0.4, L: 0.1, dF: 0.1, fF2: 0.2},
   id: 'shade', name: 'Shade', title: 'The Iron Crow', hp: 168, walkF: 0.033, walkB: 0.029, run: 0.066, dash: { len: 15, dist: 1.02 }, bdash: { len: 19, dist: 1.10 }, step: { len: 19, dist: 1.02 }, cd: 14, hipOff: 0.66, st, glow: [0.62, 0.78, 1.0], spark: [1, 0.78, 0.5], hgt: 1.02,
   style: { weight: 0.8, loose: 1.2, walk: 1.2, stride: 1.1, look: -40 },
   shed: (fx, e, dir) => fx.feathers(e.x, e.y, e.z, 2 + e.pow * 2, [0.09, 0.10, 0.14], 0.03 + 0.01 * e.pow),

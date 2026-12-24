@@ -66,11 +66,12 @@ void main(){
   alb*=mix(1.,.62,uDark);
   vec3 F0=mix(vec3(.04),alb,metal); vec3 dif=alb*(1.-metal); float a=max(.045,rough*rough);
   float sh=shadowAt(vP,n0); vec3 L=uKeyDir; float nl=dot(N,L); float cloth=smoothstep(.15,.35,skin)*(1.-smoothstep(.6,.9,skin)); float sk=smoothstep(.7,.95,skin);
-  float w=mix(.12,.34,sk); float dl=sat((nl+w)/((1.+w)*(1.+w))); vec3 shc=mix(vec3(sh),vec3(mix(.16,1.,sh),mix(.04,1.,sh),mix(.02,1.,sh)),sk*.5);
+  float w=mix(.12,.34,sk); float dl=sat((nl+w)/((1.+w)*(1.+w))); vec3 shc=mix(vec3(sh),vec3(mix(.16,1.,sh),mix(.04,1.,sh),mix(.02,1.,sh)),sk*.22);
   vec3 H=normalize(L+V); float nh=sat(dot(N,H)),vh=sat(dot(V,H)); vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
   vec3 c=dif*uKeyCol*dl*shc; c+=min(ggx(nh,a)*vis(sat(nl),nv,a),24.)*F*uKeyCol*sat(nl)*sh;
   if(sk>.0) c+=dif*uKeyCol*vec3(.13,.03,.012)*sk*exp(-pow(nl*3.2,2.))*mix(.4,1.,sh);
-  vec3 amb=ambient(N); c+=dif*amb*ao*1.0; vec3 Rf=reflect(-V,N); vec3 env=envTex(Rf,rough);
+  vec3 amb=ambient(N); c+=dif*amb*mix(ao,sqrt(ao),sk); c+=dif*sk*(uKeyCol*.16+amb*.55)*pow(nv,1.5)*mix(.5,1.,ao); // a soft lift on faces, so a hat never hides who it is
+  vec3 Rf=reflect(-V,N); vec3 env=envTex(Rf,rough);
   float fr=pow(1.-nv,5.); vec3 Fe=F0+(max(vec3(1.-rough),F0)-F0)*fr; float so=sat(ao*1.4-.2+nv*.2); c+=env*Fe*so;
   c+=cloth*alb*(amb+uKeyCol*.12*sh)*pow(1.-nv,2.5)*1.2*ao; // soft light in the nap of cloth
   // two rims: cut the shape out of the dark
@@ -80,9 +81,9 @@ void main(){
   c+=uFlash*uFlashCol*(dif*(sat(dot(N,uFlashDir))*1.2+.12)+F0*pow(sat(dot(N,normalize(uFlashDir+V))),40.)*3.);
   c+=alb*glow*3.2;
   float edge=pow(1.-nv,2.);
-  if(uFury>0.){ float fl=vnoise(vec2(atan(vL.z,vL.x)*4.,vL.y*5.-uTime*3.2))*.6+vnoise(vec2(vL.x*14.,vL.y*13.-uTime*6.))*.4; c+=vec3(1.,.42,.10)*uFury*(edge*1.5*smoothstep(.25,.8,fl)); }
+  if(uFury>0.){ float fl=vnoise(vec2(atan(vL.z,vL.x)*4.,vL.y*5.-uTime*3.2))*.6+vnoise(vec2(vL.x*14.,vL.y*13.-uTime*6.))*.4; c+=vec3(1.,.42,.10)*uFury*(edge*edge*.95*smoothstep(.30,.85,fl)); }
   c=mix(c,uHitCol*(.10+dot(c,vec3(.4))+1.9*edge),uHit);
   if(uInk>0.){ float fl=vnoise(vP.xy*9.+vec2(0.,-uTime*2.)); c=mix(c,vec3(.006,.007,.012)+vec3(.10,.13,.22)*pow(edge,1.6)*(.6+fl),uInk); }
   float d=length(uEye-vP); c=fogged(c,vP,d*.55);
-  outC=finish(c,sat(glow*.8+uHit*.25)+uFury*edge*.12);
+  outC=finish(c,sat(glow*.8+uHit*.25)+uFury*edge*edge*.08);
 }`;

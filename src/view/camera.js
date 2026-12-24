@@ -11,6 +11,8 @@ export class Camera {
     const E = b ? mix3(a[1].eye, b[1].eye, k) : a[1].eye, T = b ? mix3(a[1].at, b[1].at, k) : a[1].at, f = b ? lerp(a[1].fov, b[1].fov, k) : a[1].fov;
     return { eye: [o[0] + E[0] * side, E[1], o[1] + E[2]], at: [o[0] + T[0] * side, T[1], o[1] + T[2]], fov: f };
   }
+  // a shot may lean, but it never cuts the head off the one who acts
+  headroom(shot, h) { const e = shot.eye; const v = shot.at.map((q, i) => q - e[i]), w = h.map((q, i) => q - e[i]); const p = Math.atan2(v[1], Math.hypot(v[0], v[2])), q = Math.atan2(w[1], Math.hypot(w[0], w[2])); const lim = shot.fov * 0.5 * 0.0174533 * 0.70; const over = clamp(q - p - lim, 0, 0.5); if (over > 0) shot.at[1] = e[1] + Math.tan(p + over) * Math.hypot(v[0], v[2]); return shot; }
   update(dt, a, b, o) { // o: {aspect, shot, tight, half, low}
     this.t += dt / 60; const t = this.t; const L = a.x <= b.x ? a : b, R = L === a ? b : a; let dx = R.x - L.x, dz = R.z - L.z; const sep = Math.hypot(dx, dz);
     const want = Math.atan2(dz, Math.max(dx, 0.3)) * 0.84; const sm = (k) => 1 - Math.pow(1 - k, dt); const cut = this.cut;

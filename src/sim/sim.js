@@ -114,12 +114,12 @@ export class Sim {
 
   phase() {
     const s = this.S; const { env } = this; s.pt++;
-    if (s.ph === PH.INTRO) { const sk = s.p[0].inp & ~s.p[0].pinp & 0x7f0 || s.p[1].inp & ~s.p[1].pinp & 0x7f0; const n = env.introLen || 230; if (s.pt >= n || (sk && s.pt > 20 && !env.net)) { s.ph = PH.READY; s.pt = 0; for (const f of s.p) this.set(f, A.IDLE); } else for (const f of s.p) f.t++; return; }
+    if (s.ph === PH.INTRO) { const sk = s.p[0].inp & ~s.p[0].pinp & 0x7f0 || s.p[1].inp & ~s.p[1].pinp & 0x7f0; const n = env.introLen || 230; if (s.pt >= n || (sk && s.pt > 20 && !env.net)) { s.ph = PH.READY; s.pt = 0; for (const f of s.p) this.set(f, A.IDLE); } return; }
     if (s.ph === PH.READY) { if (s.pt === 1) this.emit('ready', { n: s.round, last: s.last }); if (s.pt >= (env.readyLen || 80)) { s.ph = PH.FIGHT; s.pt = 0; this.emit('fight'); } return; }
     if (s.ph === PH.FIGHT) { if (!env.train) { s.time--; if (s.time % 60 === 0 && s.time <= 600 && s.time > 0) this.emit('tick', { n: s.time / 60 }); } return; }
     if (s.ph === PH.KO) {
       if (s.pt === 26) s.slowN = 0;
-      if (s.pt === 100) { for (let i = 0; i < 2; i++) { const f = s.p[i]; if (s.win === i || s.win === 2) { if (this.free(f) || f.act === A.ATK || f.act === A.BDASH) { this.set(f, s.win === 2 ? A.IDLE : A.WIN); if (s.win !== 2) this.emit('win', { who: i, match: f.wins >= env.rounds ? 1 : 0 }); } else s.pt--; } } }
+      if (s.pt === 100) { for (let i = 0; i < 2; i++) { const f = s.p[i]; if (s.win === i || s.win === 2) { if (this.free(f) || f.act === A.ATK || f.act === A.BDASH || f.t > 150) { this.set(f, s.win === 2 ? A.IDLE : A.WIN); if (s.win !== 2) this.emit('win', { who: i, match: f.wins >= env.rounds ? 1 : 0 }); } else s.pt--; } } }
       if (s.pt >= 290 || (s.pt > 160 && !env.net && ((s.p[0].inp & ~s.p[0].pinp) & 0x7f0 || (s.p[1].inp & ~s.p[1].pinp) & 0x7f0))) {
         if (s.p[0].wins >= env.rounds || s.p[1].wins >= env.rounds) { s.ph = PH.MATCH; s.pt = 0; const w = s.p[0].wins >= env.rounds ? 0 : 1; s.win = w; this.emit('match', { who: w }); } else this.newRound(false);
       }
@@ -264,7 +264,7 @@ export class Sim {
   }
 
   down(f, o) {
-    const s = this.S; if (f.hp <= 0 || s.ph !== PH.FIGHT) return; f.stun--; if (f.t < 4) return;
+    const s = this.S; if (f.hp <= 0) return; if (s.ph !== PH.FIGHT) { if (s.ph === PH.KO && f.t > 24) this.rise(f, GET.RISE); return; } f.stun--; if (f.t < 4) return;
     // the landing may be caught: a quick press just as the back meets the floor
     if (f.t < 9 && f.gk < 2 && f.wsh === 0 && (f.bF < 10 || f.bH < 10 || f.bG < 10 || f.bW < 10)) { this.eat(f); this.rise(f, GET.TECH); return; }
     if (f.stun > 0) return;
@@ -337,8 +337,8 @@ export class Sim {
 
   collide(a, b) {
     const no = (f) => f.act === A.THROW || f.act === A.THROWN || f.act === A.CINE || f.act === A.VICTIM || f.y > 0.75 || f.hid > 0; if (no(a) || no(b)) return;
-    const down = a.act === A.DOWN || b.act === A.DOWN; const D = down ? 0.55 : MIND; let dx = b.x - a.x, dz = b.z - a.z; let l = sqrt(dx * dx + dz * dz); if (l >= D) return; if (l < 1e-4) { dx = a.side; dz = 0; l = 1; }
-    let ux = dx / l, uz = dz / l; if (abs(ux) < 0.75) { ux = (b.x === a.x ? a.side : dx > 0 ? 1 : -1) * 0.8; uz = dz > 0 ? 0.6 : -0.6; } const q = D - l; const H = this.half; let wa = 0.5; if (abs(a.x) >= H - 0.01 && a.x * ux < 0) wa = 0; else if (abs(b.x) >= H - 0.01 && b.x * ux > 0) wa = 1; else if (a.act === A.DOWN) wa = 0.2; else if (b.act === A.DOWN) wa = 0.8;
+    const down = a.act === A.DOWN || b.act === A.DOWN; let D = down ? 0.55 : MIND; for (const f of [a, b]) if (f.act === A.ATK) { const n = this.moveOf(f).near; if (n && f.t < this.moveOf(f).i0 + 16) D = min(D, n); } let dx = b.x - a.x, dz = b.z - a.z; let l = sqrt(dx * dx + dz * dz); if (l >= D) return; if (l < 1e-4) { dx = a.side; dz = 0; l = 1; }
+    let ux = dx / l, uz = dz / l; if (abs(ux) < 0.75) { ux = (b.x === a.x ? a.side : dx > 0 ? 1 : -1) * 0.8; uz = dz > 0 ? 0.6 : -0.6; } const q = D - l > 0.09 ? 0.06 : D - l; const H = this.half; let wa = 0.5; if (abs(a.x) >= H - 0.01 && a.x * ux < 0) wa = 0; else if (abs(b.x) >= H - 0.01 && b.x * ux > 0) wa = 1; else if (a.act === A.DOWN) wa = 0.2; else if (b.act === A.DOWN) wa = 0.8;
     a.x -= ux * q * wa; a.z -= uz * q * wa; b.x += ux * q * (1 - wa); b.z += uz * q * (1 - wa);
   }
 

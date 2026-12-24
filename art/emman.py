@@ -2,22 +2,22 @@
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from lib.model import *; from lib.gear import *; from lib.hairdo import *
 
-BEAR, TIP, GREEN, RED, HIDE, SKIN = '#5a3a22', '#a9784a', '#4a5a34', '#b0281f', '#6b4a2e', '#dda37c'
+BEAR, TIP, GREEN, RED, HIDE, SKIN = '#5a3a22', '#a9784a', '#4a5a34', '#b0281f', '#6b4a2e', '#efbd96'
 m = Model('emman'); b = Body(m, hipY=.800, headY=1.260, neckY=1.212, chestY=1.020, spineY=.900, shY=1.152, shW=.232, thigh=.352, shin=.336, limb=1.06, arm=1.12, chest=1.10, belly=1.02, hand=1.14, boot=1.12, headR=.272, hipW=.112, headUp=.215)
 S = b.S; hc = b.hc
 def face(c):
-    k = skin(c, SKIN, seed=3, age=.35); d = unit(c.P - hc); az = np.arctan2(d[..., 2], d[..., 0]); el = np.arcsin(np.clip(d[..., 1], -1, 1))
-    k.tint(np.array([.55, .44, .40], np.float32), ss(.10, .42, el) * .9)
+    k = skin(c, SKIN, seed=3, age=.12); d = unit(c.P - hc); az = np.arctan2(d[..., 2], d[..., 0]); el = np.arcsin(np.clip(d[..., 1], -1, 1))
+    k.tint(np.array([.55, .44, .40], np.float32), ss(.14, .44, el) * .6)
     for z, q in ((1, 0), (-1, 3)):       # hunter's paint, three fingers dragged down each cheek
         for j, col in enumerate(('#39461f', '#241c15', '#39461f')):
             a = az * z - (.36 + .20 * j) - (el + .1) * .25; e = np.abs(a) - .070 - .035 * fbm(c.P, 40, 3, 5 + j + q); len_ = ss(.17 - .05 * j, .10 - .05 * j, el) * ss(-.40 + .06 * j, -.30 + .06 * j, el + .08 * fbm(c.P, 60, 2, 9 + j)); k.paint(rgb(col), ss(.012, -.012, e) * len_ * (.72 + .5 * fbm(c.P, 90, 2, 8)))
     k.paint(rgb('#241c15'), ss(.12, .06, np.abs(el - .27 - .04 * fbm(c.P, 20, 3, 7))) * .75)
-    st = fbm(np.stack([c.P[..., 2] * 90, c.P[..., 1] * 90, c.P[..., 0] * 90], -1), 1, 2, 8); be = ss(-.24, -.34, el + .10 * np.cos(az * 1.5)); k.tint(np.array([.52, .42, .38], np.float32), be * (.55 + .5 * st)); k.h += be * st * .0008
+    st = fbm(np.stack([c.P[..., 2] * 90, c.P[..., 1] * 90, c.P[..., 0] * 90], -1), 1, 2, 8); be = ss(-.24, -.34, el + .10 * np.cos(az * 1.5)); k.tint(np.array([.52, .42, .38], np.float32), be * (.16 + .5 * ss(.1, .5, st))); k.h += be * st * .0008
     y = el + .47; k.paint(rgb('#3a1c16'), ss(.012, .004, np.abs(y + .12 * az * az)) * ss(.24, .20, np.abs(az)) * .9)
     w = np.abs((el - .02) - .9 * (az - .60)); k.paint(rgb('#e8b9a0'), ss(.012, .005, w) * ss(.24, .20, np.abs(az - .60)) * .8); k.h -= ss(.012, .004, w) * ss(.24, .20, np.abs(az - .60)) * .0014
     return k
 b.head(face, dens=1.45)
-b.nose(lambda c: skin(c, '#c98a66', seed=4), r=.026, el=-.17, out=.006)
+b.nose(lambda c: skin(c, '#e6ac88', seed=4), r=.026, el=-.17, out=.006)
 b.eyes(az=.40, el=.00, tall=.038, wide=.0185, brow=lambda c: hair(c, rgb('#3a2415'), seed=2), browup=.062, browlen=.080, browr=.0125, browtilt=-.10)
 b.neck(lambda c: skin(c, SKIN, seed=6), r=.062)
 br = lambda s, l=.030: (lambda c: fur(c, rgb(BEAR), rgb(TIP), l, s))

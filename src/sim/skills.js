@@ -30,6 +30,9 @@ export function skillStep(sim, f, o, c, m, t) {
       if (t === 9) spawn(sim, ENT.INK, me, max(-half + 0.8, min(half - 0.8, f.x + f.side * 1.25)), f.z);
       if (t >= 12 && t <= 38) { f.hid = 1; f.inv = max(f.inv, 1); f.x += f.side * 0.098; } if (t === 39) { f.hid = 0; f.face0 = 0; const sd = o.x < f.x ? -1 : 1; if (abs(o.x - f.x) < 0.8) { f.x = o.x - sd * 0.8; } f.side = sd; f.fx = sd; f.fz = 0; if (abs(f.x) > half) { f.x = f.x > 0 ? half : -half; } sim.emit('appear', { who: me, x: f.x, z: f.z, ink: 1 }); }
       break;
+    case 'shot': // one step that covers the whole floor, along the line he aimed; it stops where the blade will reach
+      if (t === 14) { f.e2 = 0; sim.emit('shot', { who: me, x: f.x, z: f.z, fx: f.fx, fz: f.fz }); }
+      if (t >= 15 && t <= 18) { const d = (o.x - f.x) * f.fx + (o.z - f.z) * f.fz; const go = min(1.35, max(0, d - 1.5)); f.x += f.fx * go; f.z += f.fz * go; if (abs(f.x) > half) f.x = f.x > 0 ? half : -half; } break;
     case 'wave': if (t === 27) spawn(sim, ENT.WAVE, me, f.x + f.side * 0.5, f.z, f.side * 0.088, 0); break;
   }
 }

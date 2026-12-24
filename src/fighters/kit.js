@@ -24,6 +24,42 @@ function whole(p) { const o = {}; for (const [k, n] of [['p', 3], ['b', 3], ['c'
 
 export function mirrorYaw(o) { return o; }
 
+// ---- short writing: one move to a line -> name|title|numbers|key|key..., a key being: frame ease part1,2,3 part1,2,3 *face x0=1
+const EZ = { l: 'lin', io: 'io', o2: 'out2', o3: 'out3', o4: 'out4', i2: 'in2', i3: 'in3', i4: 'in4', b: 'back', w: 'wind', s: 'snap', c: 'c' };
+const ONE = new Set(['hl', 'rr', 'rk', 'lr', 'lk', 'turn', 'air', 'sl', 'vr', 'vl', 'gr', 'gl', 'kr', 'kl', 'y', 'fov', 'cut']);
+export function part(txt) {
+  const o = {}; for (const t of txt.trim().split(/\s+/)) {
+    if (!t) continue; if (t === 'S') { o.S = 1; continue; } if (t[0] === '*') { o.f = t.slice(1); continue; } const q = t.match(/^x(\d)=(.+)$/); if (q) { (o.x ??= {})[q[1]] = +q[2]; continue; }
+    const m = t.match(/^([a-z]+)(.*)$/); if (!m) throw new Error('cannot read ' + t); const v = m[2].split(',').map((a) => (a === '' ? null : +a)); if (v.some(Number.isNaN)) throw new Error('cannot read ' + t); o[m[1] === 'tww' ? 'two2' : m[1]] = ONE.has(m[1]) ? v[0] : v;
+  } return o;
+}
+const key = (s) => { const m = s.trim().match(/^(\d+)\s+(\S+)\s*(.*)$/s); if (!m || !EZ[m[2]]) throw new Error('cannot read key ' + s); return [+m[1], EZ[m[2]], part(m[3])]; };
+export const ks = (s) => s.split('|').filter((q) => q.trim()).map((q) => K(...key(q)));
+const span = (s) => s.split('-').map(Number);
+function head(s, m) {
+  const hs = [m]; let h = m; const adv = ['ob', 'oh', 'ch']; let n = 0;
+  for (let t of s.trim().split(/\s+/)) {
+    if (!t) continue; let q; if (t[0] === '&') { h = {}; hs.push(h); n = 0; t = t.slice(1); }
+    if ((q = t.match(/^(\d+)\/(\d+)(?:\/(\d+))?$/))) { h.i = +q[1]; h.a = +q[2]; if (q[3]) m.r = +q[3]; } else if (t === 'H' || t === 'M' || t === 'L') h.lv = { H, M, L }[t]; else if ((q = t.match(/^d([\d.]+)$/))) h.d = +q[1]; else if (/^[+-]\d+$/.test(t)) h[adv[n++]] = +t;
+    else if (t[0] === '@') h.at = t.slice(1).split(','); else if (t[0] === '>') { const [b, v] = t.slice(1).split(':'); (m.next ??= {})[b] = v; } else if (HK[t] !== undefined) h.k = HK[t]; else if (t[0] === '!') h.chk = HK[t.slice(1)];
+    else if (t === 'cr') m.crouch = 1; else if (t === 'el') m.endLow = 1; else if (t === 'tk') m.track = 1; else if (t === 'sl') h.slam = 1; else if (t === 'unb') h.unb = 1; else if (t === 'cine') m.cine = 1; else if (t === 'gnd') h.gnd = 1; else if (t === 'dull') h.sharp = 0; else if (t === 'sharp') h.sharp = 1;
+    else if ((q = t.match(/^(crH|crL|arm)(\d+-\d+)$/))) m[q[1]] = span(q[2]); else if ((q = t.match(/^sk:(\w+)$/))) m.sk = q[1]; else if ((q = t.match(/^(reach|tot|qr|slack|near)(-?[\d.]+)$/))) m[q[1]] = +q[2]; else if ((q = t.match(/^ctr(\d+-\d+)$/))) m.ctr = span(q[1]);
+    else if ((q = t.match(/^([LR]):(\w+?)((?:,-?[\d.]+){3})$/))) (m.hold ??= {})[q[1]] = [q[2], q[3].slice(1).split(',').map(Number)]; else if ((q = t.match(/^(vx|vy|jx|jy|rad|pow|wide|push|dir|chip|pun)(-?[\d.]+)$/))) h[q[1] === 'rad' ? 'r_' : q[1]] = +q[2]; else throw new Error('cannot read ' + t);
+  } if (hs.length > 1) { const f = {}; for (const k of ['i', 'a', 'lv', 'd', 'ob', 'oh', 'ch', 'at', 'k', 'chk', 'slam', 'unb', 'vx', 'vy', 'jx', 'jy', 'r_', 'pow', 'wide', 'push', 'dir', 'chip', 'gnd', 'sharp']) if (m[k] !== undefined) { f[k] = m[k]; if (k !== 'i') delete m[k]; } m.hits = [f, ...hs.slice(1)]; m.i0 = f.i; } return m;
+}
+// lines: 'T^' what a throw does and the thrower's keys, 'T~' the other body's keys; 'FIN^' 'FIN~' the same for the finisher, 'FIN%' its camera
+export function mv(txt) {
+  const out = {}; for (const line of txt.split('\n')) {
+    if (!line.trim()) continue; const c = line.trim().split('|'); const id = c[0].trim();
+    try {
+      const x = id.at(-1); if (x === '^') { const o = { hits: [] }; for (const t of c[1].trim().split(/\s+/)) { let q; if ((q = t.match(/^H([\d.]+):([\d.]+):(\d)$/))) o.hits.push([+q[1], +q[2], +q[3]]); else if ((q = t.match(/^(brk|len|down|face)(\d+)$/))) o[q[1]] = +q[2]; else if (t === 'swap') o.swap = 1; else if (t.startsWith('hide')) o.hide = t.slice(4).split(',').map(span); else throw new Error('cannot read ' + t); } o.keys = c.slice(2).filter((q) => q.trim()).map(key); const n = id.slice(0, -1); out[n][n === 'FIN' ? 'cine' : 'thr'] = o; continue; }
+      if (x === '~') { const n = id.slice(0, -1); out[n][n === 'FIN' ? 'cine' : 'thr'].vkeys = c.slice(1).filter((q) => q.trim()).map(key); continue; }
+      if (x === '%') { out.FIN.cine.cam = c.slice(1).filter((q) => q.trim()).map((q) => { const m = q.trim().match(/^(\d+)\s+(.*)$/); const o = { cut: 0 }; for (const t of m[2].split(/\s+/)) { if (t === 'cut') o.cut = 1; else if (t[0] === 'e') o.eye = t.slice(1).split(',').map(Number); else if (t[0] === 'a') o.at = t.slice(1).split(',').map(Number); else if (t[0] === 'f') o.fov = +t.slice(1); } if (!o.cut) delete o.cut; return [+m[1], o]; }); continue; }
+      const m = head(c[2], { nm: c[1].trim() }); m.keys = c.slice(3).filter((q) => q.trim()).map(key); const l = m.hits ? m.hits.at(-1) : m; const tot = m.tot ?? (l.i + (l.a ?? 2) - 1 + (m.r ?? 18)); if (!m.keys.at(-1)[2].S) { if (m.keys.at(-1)[0] >= tot) throw new Error('last key at or after the end ' + tot); m.keys.push([tot, 'io', { S: 1 }]); } out[id] = m;
+    } catch (e) { throw new Error(`${id}: ${e.message}`); }
+  } return out;
+}
+
 const POW = [0.30, 0.34, 0.46, 0.7, 0.95]; // how far a hit of each weight pushes
 
 export function fighter(d) {
@@ -33,6 +69,8 @@ export function fighter(d) {
   const names = Object.keys(d.moves); const ix = Object.fromEntries(names.map((n, i) => [n, i])); const mv = names.map((n) => ({ id: n, ...d.moves[n] })); F.cmd = ix;
   const par = {};
   for (const m of mv) if (m.next) { m.next = Object.entries(m.next).map(([b, v]) => { const [id, at] = v.split('@'); if (ix[id] === undefined) throw new Error(`${d.id}: no move ${id}`); const dir = b.length > 1 ? { f: 1, b: 2, d: 3 }[b[0]] : 0; par[id] ??= [m, +at]; return { b: BT[b[b.length - 1]], d: dir, i: ix[id], at: +at, id }; }); m.next.sort((a, b) => b.d - a.d); }
+  // a few blows step further in, or leave the hands open for longer, than their drawing says
+  for (const [id, v] of Object.entries(d.slow ?? {})) { const m = mv[ix[id]]; const q = m.hits ? m : m; q.r = (q.r ?? 18) + v; if (m.ob !== undefined) m.ob -= Math.round(v / 2); }
   for (const m of mv) {
     const one = !m.hits && m.lv !== undefined; const hs = one ? [m] : m.hits ?? [];
     m.hits = hs.map((h, i) => { const pow = h.pow ?? m.pow ?? (h.d >= 24 ? 4 : h.d >= 17 ? 3 : h.d >= 10 ? 2 : 1); const wpn = String([].concat(h.at ?? '')[0]).startsWith('wpn') ? 1 : 0; return { i: h.i, a: h.a ?? 2, lv: h.lv ?? M, d: h.d, ob: h.ob ?? m.ob ?? -6, oh: h.oh ?? m.oh ?? 4, ch: h.ch ?? m.ch ?? (h.oh ?? m.oh ?? 4) + 4, k: h.k ?? (h.lv === L ? HK.L1 : h.lv === H ? (pow >= 3 ? HK.H2 : HK.H1) : pow >= 3 ? HK.G2 : HK.G1), chk: h.chk ?? m.chk, pow, push: h.push ?? POW[pow], vx: h.vx, vy: h.vy, jx: h.jx, jy: h.jy, slam: h.slam ? 1 : 0, gnd: h.gnd ? 1 : 0, wide: h.wide ?? 0, dir: h.dir ?? (i % 2 ? -1 : 1), pun: h.pun ?? 0, chip: h.chip ?? m.chip ?? 0, unb: h.unb ? 1 : 0, cine: h.cine ? 1 : 0, wpn: h.sharp ?? wpn, at: [].concat(h.at ?? m.at ?? 'handR'), r: h.r_ ?? (wpn ? 0.06 : 0.12) }; });
@@ -43,7 +81,7 @@ export function fighter(d) {
   }
   F.moves = mv; F.names = names; F.ix = ix;
   // tracks: a follow-up begins from where the move before it is
-  const T = {}; const build = (m) => { if (T[m.id]) return T[m.id]; let from = m.crouch ? F.crouchP : st; if (par[m.id]) { const [pm, at] = par[m.id]; const p = sample(build(pm), at); const x = p[CH.r], z = p[CH.r + 1]; p[CH.rf] -= x; p[CH.lf] -= x; p[CH.rf + 1] -= z; p[CH.lf + 1] -= z; p[CH.r] = p[CH.r + 1] = 0; p[CH.turn] = ((p[CH.turn] + 540) % 360) - 180; if (Math.abs(p[CH.turn]) < 1) p[CH.turn] = 0; from = p; } const end = m.endLow ? F.crouchP : st; const t = trk(m.keys, end, from); if (t.len < m.tot) m.tot = Math.max(m.tot, t.len); T[m.id] = t; return t; };
+  const T = {}; const build = (m) => { if (T[m.id]) return T[m.id]; let from = m.crouch ? F.crouchP : st; if (par[m.id]) { const [pm, at] = par[m.id]; const p = sample(build(pm), at); const x = p[CH.r], z = p[CH.r + 1]; p[CH.rf] -= x; p[CH.lf] -= x; p[CH.rf + 1] -= z; p[CH.lf + 1] -= z; p[CH.r] = p[CH.r + 1] = 0; p[CH.turn] = ((p[CH.turn] + 540) % 360) - 180; if (Math.abs(p[CH.turn]) < 1) p[CH.turn] = 0; from = p; } const end = m.endLow ? F.crouchP : st; const t = trk(m.keys, end, from); const lg = d.lunge?.[m.id]; if (lg) for (const k of t.ks) if (k.t >= m.i0 - 1) { k.p[CH.r] += lg; k.p[CH.rf] += lg; k.p[CH.lf] += lg; } if (t.len < m.tot) m.tot = Math.max(m.tot, t.len); T[m.id] = t; return t; };
   F.crouchP = pose(st, d.crouch ?? {}); if (!d.crouch) { F.crouchP = add(st, { p: [0.0, -0.27, 0], b: [0, 16, 0], c: [0, 14, 0], rh: [-0.04, -0.02, 0], lh: [-0.06, 0.02, 0] }); }
   for (const m of mv) build(m);
   F.T = T; F.A = anims(F, d, st, sty);
@@ -119,4 +157,10 @@ function anims(F, d, st, y) {
 export function withBake(F, g) {
   for (const m of F.moves) { const b = g.m[m.id]; if (!b) throw new Error(`not baked: ${F.id} ${m.id}`); m.root = b.root; if (b.ry) m.ry = b.ry; m.lean = b.lean; m.hits.forEach((h, i) => { h.caps = b.caps[i]; h.far = b.far[i] / 1000; }); if (b.thr) { m.thr.vic = b.thr; m.thr.len = m.thr.len; } if (b.path) { m.cine.path = b.path; m.cine.room = b.room; } }
   return F;
+}
+
+// fine balance, found by thousands of bot fights (tools/balance.mjs): d = how hard this fighter hits, hp = how much they can take
+export function applyTune(F, t) {
+  F.hp0 ??= F.hp; F.hp = F.hp0 + (t?.hp ?? 0); const k = t?.d ?? 1; const r = (x) => Math.round(x * k * 2) / 2;
+  for (const m of F.moves) { for (const h of m.hits) { h.d0 ??= h.d; h.d = r(h.d0); } for (const c of [m.thr, m.cine]) if (c) for (const h of c.hits) { h[3] ??= h[1]; h[1] = r(h[3]); } } return F;
 }

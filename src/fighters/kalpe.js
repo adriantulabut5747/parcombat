@@ -4,7 +4,7 @@ const st = pose(null, {
   p: [-0.02, -0.13, 0], b: [-44, 10, 0], c: [-8, 12, 0], h: [6, -3, 0], hl: 1,
   rh: [-0.06, -0.20, 0.30], re: [-1, -0.3, 0.5], rw: [-0.80, 0.30, 0.30], lh: [0.34, -0.03, -0.06], le: [-0.3, -1, -0.5], lw: [0.3, 1, 0.1], lk: 0,
   rf: [-0.27, 0.15, -42, 0, 0], lf: [0.23, -0.11, 4, 0, 0], g: [1, 0.55], f: 'focus' });
-export default fighter({
+export default fighter({ lunge: {sH: 0.4, wF: 0.2, sL: 0.15, rL: 0.1},
   id: 'kalpe', name: 'Kalpe', title: 'The Ninja', hp: 172, walkF: 0.034, walkB: 0.028, run: 0.07, dash: { len: 14, dist: 1.05 }, bdash: { len: 18, dist: 1.05 }, step: { len: 20, dist: 0.95 }, cd: 13, hipOff: 0.66, st,
   style: { weight: 0.85, loose: 1.05, walk: 0.8 },
   crouch: { p: [-0.03, -0.38, 0], b: [-46, 24, 0], c: [-6, 22, 0], h: [6, -14, 0], rh: [-0.12, -0.18, 0.32], rw: [-0.86, 0.42, 0.25], lh: [0.30, -0.16, -0.10], rf: [-0.30, 0.18, -46, 0, 30], lf: [0.24, -0.12, 6, 0, 0] },

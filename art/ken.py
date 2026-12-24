@@ -2,22 +2,21 @@
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from lib.model import *; from lib.gear import *; from lib.hairdo import *
 
-HAT, BUCK, DARK, RED, ROPE, SKIN = '#5a3a22', '#96683a', '#4a2f1c', '#b0281f', '#bd9a62', '#e6ab80'
+HAT, BUCK, DARK, RED, ROPE, SKIN = '#5a3a22', '#96683a', '#4a2f1c', '#b0281f', '#bd9a62', '#f4c39c'
 m = Model('ken'); b = Body(m, hipY=.815, headY=1.268, neckY=1.220, chestY=1.030, spineY=.912, shY=1.160, shW=.215, thigh=.360, shin=.342, limb=1.0, arm=1.05, chest=1.08, belly=.96, hand=1.16, boot=1.08, headR=.262, hipW=.108, headUp=.210)
 S = b.S; hc = b.hc
 def face(c):
-    k = skin(c, SKIN, seed=3, age=.22); d = unit(c.P - hc); az = np.arctan2(d[..., 2], d[..., 0]); el = np.arcsin(np.clip(d[..., 1], -1, 1))
-    k.tint(np.array([.72, .60, .54], np.float32), ss(.06, .30, el) * .8); st = fbm(c.P, 230, 2, 8); be = ss(-.20, -.34, el + .12 * np.cos(az * 1.4)) + ss(1.05, 1.25, np.abs(az)) * ss(.2, .0, el); k.tint(np.array([.62, .52, .48], np.float32), np.clip(be, 0, 1) * (.40 + .7 * st)); k.h += be * st * .0006
-    k.tint(np.array([1.0, .72, .62], np.float32), np.exp(-np.hypot(az / .5, (el + .14) / .10) ** 2) * .40); return k
-b.head(face, dens=1.35); b.nose(lambda c: skin(c, '#c78558', seed=4), r=.027, el=-.17, out=.007); b.ears(lambda c: skin(c, '#c88a60', seed=5), az=1.55, el=-.10, r=.044)
+    k = skin(c, SKIN, seed=3, age=.08); d = unit(c.P - hc); az = np.arctan2(d[..., 2], d[..., 0]); el = np.arcsin(np.clip(d[..., 1], -1, 1))
+    k.tint(np.array([.72, .60, .54], np.float32), ss(.10, .34, el) * .55); st = fbm(c.P, 230, 2, 8); be = ss(-.20, -.34, el + .12 * np.cos(az * 1.4)) + ss(1.05, 1.25, np.abs(az)) * ss(.2, .0, el); k.tint(np.array([.62, .52, .48], np.float32), np.clip(be, 0, 1) * (.10 + .55 * ss(.15, .5, st))); k.h += be * st * .0006
+    k.tint(np.array([1.0, .72, .62], np.float32), np.exp(-np.hypot(az / .5, (el + .14) / .10) ** 2) * .40); k.paint(rgb('#1d120b'), ss(1.16, 1.24, np.abs(az) + .03 * np.sin(el * 60)) * ss(-.74, -.62, el + .06 * np.sin(np.abs(az) * 14)) * ss(1.0, .9, np.exp(-np.hypot((np.abs(az) - 1.55) / .22, (el + .10) / .24) ** 2) * 1.6)); return k
+b.head(face, dens=1.35); b.nose(lambda c: skin(c, '#eeb48c', seed=4), r=.027, el=-.17, out=.007); b.ears(lambda c: skin(c, '#e8ae86', seed=5), az=1.55, el=-.10, r=.044)
 hr = lambda s, col='#3a2416', hi='#7a5230': (lambda c: hair(c, rgb(col), rgb(hi), .0036, s, .55, .022))
 b.eyes(az=.40, el=.00, tall=.037, wide=.0180, brow=hr(2), browup=.060, browlen=.074, browr=.0110, browtilt=-.08)
 b.neck(lambda c: skin(c, SKIN, seed=6), r=.056)
 B_ = lambda *q: [b.onhead(a, e, l)[0] for a, e, l in q]
 for z in (-1, 1):
-    lock(m, B_((z * .02, -.285, .010), (z * .20, -.31, .026), (z * .42, -.40, .032), (z * .56, -.50, .040)) + [B_((z * .62, -.42, .062))[0]], [(0, .008), (.35, .021), (.75, .012), (1, .001)], [(0, .007), (.4, .015), (1, .001)], hr(10), 'head', center=hc, nu=10, nv=14, dens=1.1, name='tash')
-    for i, (a, e, L) in enumerate(((1.25, .10, .30), (1.75, .05, .52), (2.15, -.05, .58))): lock(m, B_((z * a, e, .010), (z * (a + .04), e - L * .5, .020), (z * (a + .02), e - L, .018), (z * (a - .05), e - L - .16, .026)), [(0, .030), (.5, .036), (1, .002)], [(0, .010), (.5, .014), (1, .001)], hr(14 + i), 'head', center=hc, nu=9, nv=9, dens=.95, name='hair')
-for i, a in enumerate(np.linspace(2.5, TAU - 2.5, 5)): lock(m, B_((a, .0, .010), (a, -.35, .022), (a, -.68, .026), (a, -.90, .040)), [(0, .046), (.6, .044), (1, .003)], [(0, .012), (.5, .017), (1, .002)], hr(20 + i), 'head', center=hc, nu=9, nv=9, dens=.95, name='nape')
+    for i, (a, e, L) in enumerate(((1.25, .10, .30), (1.75, .05, .52), (2.15, -.05, .58))): lock(m, B_((z * a, e, .010), (z * (a + .04), e - L * .5, .020), (z * (a + .02), e - L, .018), (z * (a - .05), e - L - .16, .026)), [(0, .044), (.35, .040), (.75, .018), (1, .002)], [(0, .012), (.5, .013), (1, .001)], hr(14 + i), 'head', center=hc, nu=9, nv=9, dens=.95, name='hair')
+for i, a in enumerate(np.linspace(2.5, TAU - 2.5, 5)): lock(m, B_((a, .0, .010), (a, -.35, .022), (a, -.68, .026), (a, -.90, .040)), [(0, .058), (.45, .050), (.8, .024), (1, .003)], [(0, .012), (.5, .017), (1, .002)], hr(20 + i), 'head', center=hc, nu=9, nv=9, dens=.95, name='nape')
 # --- the hat: dented crown, a wide brim pulled down in front
 Fh = Place(hc + v3(-.006, .078, 0), rot((0, 0, 1), -.10))
 def crown(U, V):

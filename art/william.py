@@ -2,7 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from lib.model import *; from lib.gear import *; from lib.hairdo import *
 
-BLUE, LEA, RED, HAIR, SKIN, WHITE = '#3f5c78', '#6b4526', '#b0281f', '#3f2817', '#eab892', '#d9d4c8'
+BLUE, LEA, RED, HAIR, SKIN, WHITE = '#55636f', '#6b4526', '#b0281f', '#3f2817', '#eab892', '#d9d4c8'
 m = Model('william'); b = Body(m, hipY=.805, headY=1.258, neckY=1.210, chestY=1.022, spineY=.905, shY=1.150, shW=.196, thigh=.354, shin=.338, limb=.98, arm=1.0, chest=1.02, belly=.95, hand=1.12, boot=1.14, headR=.270, hipW=.106, headUp=.215)
 S = b.S; hc = b.hc
 def face(c):

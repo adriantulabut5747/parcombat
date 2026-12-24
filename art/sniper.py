@@ -2,7 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from lib.model import *; from lib.gear import *; from lib.hairdo import *
 
-BLK, GRAPH, LEA, SKIN = '#1c1d21', '#3d3f3a', '#5a3a22', '#e3ab84'
+BLK, GRAPH, LEA, SKIN = '#1c1d21', '#383b42', '#5a3a22', '#efbd96'
 m = Model('sniper'); b = Body(m, hipY=.835, headY=1.268, neckY=1.222, chestY=1.045, spineY=.928, shY=1.168, shW=.196, thigh=.372, shin=.352, limb=.94, arm=.98, chest=1.02, belly=.86, hand=1.04, boot=1.04, headR=.260, hipW=.102, headUp=.208)
 S = b.S; hc = b.hc; knit = lambda c, s, col=BLK: None
 def face(c):
@@ -36,7 +36,7 @@ def cowl(c): k = jk(c, 45, '#45453a'); w = np.sin(c.u * TAU * 3 + 3 * np.sin(c.v
 m.add(loft_closed(rg, .044, .034, nu=12), cowl, m.ylevels([('chest', 1.20), ('neck', 1.28)]), wrap=True, dens=1.0, name='cowl')
 def capefn(U, V): a = lerp(1.02, 3.75, U); sp = sst(0, .3, V); w = np.sin(U * PI * 5) * .012 * V; return np.stack([np.cos(a) * (.120 + .080 * sp + .040 * V + w) - .016, 1.214 - .050 * sp - .56 * V - .06 * np.sin(U * 37) * sst(.75, 1, V) - .10 * U * V, np.sin(a) * (.130 + .105 * sp + .030 * V + w)], -1)
 wt = m.cloth('hc', 'chest', capefn, 5, 4, stiff=.05, damp=.05, rad=.026, wind=1.1); P, pu, sd = panel(capefn, 28, 18, .010)
-def capep(c): k = jk(c, 50, '#4a4a38'); hem = c.h - c.y; n = fbm(np.stack([c.px * 40, c.y * 6, c.y * 0], -1), 1, 3, 51); k.tint(np.array([1.35, 1.25, 1.10], np.float32), ss(.12, .0, hem + .05 * n) * .6); k.over(jk(c, 52, '#16171a'), c.side); e = np.minimum(c.px, c.pw - c.px); stitches(k, c, e - .010, c.y, '#5c5e66', .012, .008, .0015); q = np.hypot(c.px - c.pw * .30, c.y - c.h * .42); k.over(M(c, rgb('#b88a3a') * np.ones(c.x.shape + (3,)), .0006, .6, .3, 0, .3), (ss(.0022, .0012, np.abs(q - .036)) + ss(.0018, .0010, np.minimum(np.abs(c.px - c.pw * .30), np.abs(c.y - c.h * .42))) * (q < .048) * (q > .010)) * (1 - c.side) * .8, .0006); return grime(k, c, .35, up=1 - c.v * .7, seed=53)
+def capep(c): k = jk(c, 50, '#555a63'); hem = c.h - c.y; n = fbm(np.stack([c.px * 40, c.y * 6, c.y * 0], -1), 1, 3, 51); k.tint(np.array([1.35, 1.25, 1.10], np.float32), ss(.12, .0, hem + .05 * n) * .6); k.over(jk(c, 52, '#16171a'), c.side); e = np.minimum(c.px, c.pw - c.px); stitches(k, c, e - .010, c.y, '#5c5e66', .012, .008, .0015); q = np.hypot(c.px - c.pw * .30, c.y - c.h * .42); k.over(M(c, rgb('#b88a3a') * np.ones(c.x.shape + (3,)), .0006, .6, .3, 0, .3), (ss(.0022, .0012, np.abs(q - .036)) + ss(.0018, .0010, np.minimum(np.abs(c.px - c.pw * .30), np.abs(c.y - c.h * .42))) * (q < .048) * (q > .010)) * (1 - c.side) * .8, .0006); return grime(k, c, .35, up=1 - c.v * .7, seed=53)
 m.add(P, capep, wt, wrap=True, pu=pu, side=sd, dens=1.0, name='halfcape')
 strap = lambda s, col=LEA: (lambda c: stitches(leather(c, rgb(col), .007, .6, s, .45), c, c.x - c.w * .25, c.y, '#c9a45a', .012, .008, .0015))
 q = [b.onbody(y, a, .020)[0] for y, a in ((1.155, 1.0), (1.08, .58), (1.0, .08), (.94, -.42), (.90, -.85))]; m.add(loft(q, .024, .0055, nu=10, nv=24, up=(0, .7, .7), power=3), strap(55), b.tor, wrap=True, name='sling')
