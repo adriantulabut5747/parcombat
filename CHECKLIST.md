@@ -103,10 +103,10 @@ How things are built and why: `docs/BUILD-NOTES.md`. Scores per round: `docs/RAT
 - [x] Turn-your-phone screen, safe areas, no text over fighters
 
 ## Sound
-- [~] Every action has a sound; weight in the low end; no beeps
+- [~] Every action has a sound; weight in the low end; no beeps (every sound the fight can ask for was played in the running game: none missing, light to heavy −16 to −5 dB, nothing over full scale; not heard by a person)
 - [~] Voices: own voice per fighter (effort, hurt, KO, win)
 - [~] A theme per stage that rises in the last round, long loops; menu, select, versus, results music
-- [~] Volumes in settings; sound wakes on the first tap on phones
+- [x] Volumes in settings; sound wakes on the first tap (asleep before the tap, running after it, sliders measured; on an emulated phone)
 
 ## Smooth
 - [x] Quality steps down and up by itself

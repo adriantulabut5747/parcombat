@@ -123,7 +123,7 @@ def haze(d):
 from lib.canyon import paint as canyon
 _cn = []; PILLARS = [(-16, -86, 7, 9), (15, -104, 8, 16), (-34, -128, 9, 24), (2, -150, 8, 12), (-58, -190, 11, 30), (-22, -205, 9, 20), (30, -62, 6, 4), (-44, -300, 12, 34)]
 def gorge(d):
-    if not _cn: _cn.append(canyon(s.back, unit(v3(-.74, .40, -.26)), haze, W=int(4800 * float(os.environ.get('Q', 1)) ** .5), air=420, pillars=PILLARS, falls=[(-.62, .0045, 14.0)], suncol=(1.18, .66, .34)))
+    if not _cn: _cn.append(canyon(s.back, unit(v3(-.74, .40, -.26)), haze, W=int(4800 * float(os.environ.get('Q', 1)) ** .5), air=520, pillars=PILLARS, falls=[(-.62, .0045, 14.0)], suncol=(1.50, .78, .34)))
     c, a = _cn[0](d); return (sky(d) * (1 - a) + c * a * .92).astype(np.float32)
 s.sky = gorge; s.fog = (haze, 14, .0115)
 for x, y, z in ((-20, 26, -10), (26, 22, -14)): s.lamp((x, y, z), (.62, .74, .95), 5200, 4, far=True)

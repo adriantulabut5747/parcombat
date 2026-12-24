@@ -84,6 +84,15 @@ def _find(n, P, river, seed, D0, D1, X):
         out[k, 0], out[k, 1], out[k, 2], out[k, 3] = x, h, -D, _h(t, 4, seed); k += 1
     return out[:k]
 
+@njit(fastmath=True, cache=True)
+def _lit(tr, P, river, seed, sx, sy, sz): # does the sun reach the top of this tree
+    o = np.zeros(tr.shape[0], np.float32)
+    for i in range(tr.shape[0]):
+        sh, p = 1.0, 2.0
+        for _ in range(36): sh = min(sh, 5.0 * (tr[i, 1] + 4.0 + sy * p - height(tr[i, 0] + sx * p, tr[i, 2] + sz * p, 0, P, river, seed)) / p); p *= 1.14
+        o[i] = min(1.0, max(0.0, sh))
+    return o
+
 def pine(seed, S=192): # one tree against nothing: colour (light from the left) and cover
     g = np.random.default_rng(seed); H, W = S * 2, S; C = np.zeros((H, W, 3), np.float32); A = np.zeros((H, W), np.float32); Y, X = np.mgrid[0:H, 0:W].astype(np.float32); X = (X + .5) / W * 2 - 1; Y = 1 - (Y + .5) / H; lean = g.uniform(-.05, .05); thin = g.uniform(.72, 1.0); bare = g.uniform(.06, .20)
     tr = np.clip((.030 * (1 - Y) + .006 - np.abs(X - lean * Y)) * W * .5, 0, 1); A = np.maximum(A, tr); C[:] = np.array([.16, .12, .09], np.float32)
@@ -92,14 +101,14 @@ def pine(seed, S=192): # one tree against nothing: colour (light from the left) 
         y0 = bare + (.985 - bare) * t; r = (.86 * (1 - t) ** .80 * thin + .03) * k; 
         for sg in (-1, 1):
             rr = r * g.uniform(.75, 1.1); u = (X - lean * y0) * sg / max(rr, .02); dr = .055 * (1 - t * .6); mid = y0 - dr * u ** 1.5 * (u > 0) if False else y0 - dr * np.clip(u, 0, 1.2) ** 1.4 + .015 * np.sin(u * 5 + k * 9); th = (.040 * (1 - .55 * t)) * np.clip(1.05 - u, 0, 1) ** .6; ne = .5 + .5 * np.sin(X * 210 + Y * 320 * sg + k * 40) * np.sin(X * 131 - Y * 150 + k * 9); v = (th * (.55 + .8 * ne) - np.abs(Y - mid + th * .35)) * H * .55; a = np.clip(v, 0, 1) * (u > -.05) * (u < 1.02)
-            up = np.clip((Y - mid + th * .5) / np.maximum(th, 1e-4), 0, 1); lit = (.45 + .65 * up) * (1.0 + (.55 if sg < 0 else -.28)); col = np.array([.115, .165, .105], np.float32) * (g.uniform(.8, 1.25)) * lit[..., None] + np.array([.30, .20, .08], np.float32) * (np.clip(u, 0, 1) ** 3 * up * (1 if sg < 0 else .25))[..., None]; C = C * (1 - a[..., None]) + col * a[..., None]; A = np.maximum(A, a)
+            up = np.clip((Y - mid + th * .5) / np.maximum(th, 1e-4), 0, 1); lit = (.45 + .65 * up) * (1.0 + (.55 if sg < 0 else -.28)); col = np.array([.120, .138, .066], np.float32) * (g.uniform(.8, 1.25)) * lit[..., None] + np.array([.30, .20, .08], np.float32) * (np.clip(u, 0, 1) ** 3 * up * (1 if sg < 0 else .25))[..., None]; C = C * (1 - a[..., None]) + col * a[..., None]; A = np.maximum(A, a)
     return np.dstack([C, A]).astype(np.float32)
 
 @njit(fastmath=True, cache=True)
 def _plant(c, al, T, tr, spr, l0, l1, a0, a1, y0, hz, fg):
     H, W = T.shape; ppx, ppy = W / (l1 - l0), H / (a1 - a0)
     for m in range(tr.shape[0]):
-        x, y, z, h, wd, kind, f, br = tr[m]; t = math.sqrt(x * x + z * z); lo = math.atan2(x, -z); X = (lo - l0) * ppx; base = (a1 - math.atan2(y - .25 - y0, t)) * ppy; topp = (a1 - math.atan2(y + h - y0, t)) * ppy; hh = base - topp; hw = wd / t * ppx * .5; S = spr[int(kind)]; sh, sw = S.shape[0], S.shape[1]
+        x, y, z, h, wd, kind, f, br, li = tr[m]; t = math.sqrt(x * x + z * z); lo = math.atan2(x, -z); X = (lo - l0) * ppx; base = (a1 - math.atan2(y - .25 - y0, t)) * ppy; topp = (a1 - math.atan2(y + h - y0, t)) * ppy; hh = base - topp; hw = wd / t * ppx * .5; S = spr[int(kind)]; sh, sw = S.shape[0], S.shape[1]
         if hh < 1.5: continue
         ss = max(1, int(sh / hh))
         for r in range(max(0, int(topp)), min(H, int(base) + 1)):
@@ -112,7 +121,7 @@ def _plant(c, al, T, tr, spr, l0, l1, a0, a1, y0, hz, fg):
                     for j in range(max(1, int(sw / (2 * hw)))):
                         p = S[min(sh - 1, int(v * sh) + i), min(sw - 1, int(u * sw) + j)]; a += p[3]; cr += p[0] * p[3]; cg += p[1] * p[3]; cb += p[2] * p[3]; n += 1
                 if a <= .01: continue
-                cr, cg, cb = cr / a * br, cg / a * br, cb / a * br; a = min(1.0, a / n * 1.15); k = fg[r, q] if False else f; cr = cr * (1 - k) + hz[r, q, 0] * k; cg = cg * (1 - k) + hz[r, q, 1] * k; cb = cb * (1 - k) + hz[r, q, 2] * k
+                cr, cg, cb = cr / a * br * (.42 + .68 * li), cg / a * br * (.62 + .40 * li), cb / a * br * (1.05 - .05 * li); a = min(1.0, a / n * 1.15); k = fg[r, q] if False else f; cr = cr * (1 - k) + hz[r, q, 0] * k; cg = cg * (1 - k) + hz[r, q, 1] * k; cb = cb * (1 - k) + hz[r, q, 2] * k
                 c[r, q, 0] = c[r, q, 0] * (1 - a) + cr * a; c[r, q, 1] = c[r, q, 1] * (1 - a) + cg * a; c[r, q, 2] = c[r, q, 2] * (1 - a) + cb * a; al[r, q] = al[r, q] * (1 - a) + a
 
 def paint(back, sun, haze, seed=5, W=4200, river=-34.0, y0=1.5, far=900, near=22.0, air=330, trees=5200, pillars=(), suncol=(1.75, 1.02, .55), sky=(.34, .46, .60), falls=()):
@@ -133,9 +142,9 @@ def paint(back, sun, haze, seed=5, W=4200, river=-34.0, y0=1.5, far=900, near=22
         u = (lo - az - .0016 * np.sin(h * .30 + az * 50)) / (wd * (1 + .9 * np.clip((hi - h) / 50, 0, 1))); sk = fbm(np.stack([lo * 900, h * .16, lo * 0], -1).astype(np.float32), 1, 4, seed + 62); m = np.clip(np.exp(-u * u * 1.6) * (.75 + 1.3 * sk), 0, 1) * ss(hi + .6, hi - .8, h) * (T > 0); c = c * (1 - m[..., None]) + np.array([.86, .90, .95], np.float32) * (.62 + .5 * sk)[..., None] * m[..., None]
     hz = haze(d).astype(np.float32) # water: the light of the sky, broken by riffles
     wa = (h < river + .35) & (T > 0) & (N[..., 1] > .8); rp = fbm(np.stack([x * .5, z * .12, x * 0], -1).astype(np.float32), 1, 4, seed + 60); mir = haze(np.stack([d[..., 0], np.abs(d[..., 1]) + .05, d[..., 2]], -1).astype(np.float32)); c = np.where(wa[..., None], mir * (.80 + .5 * rp)[..., None] + (rp > .42)[..., None] * .35, c)
-    yb, Hh = river, 13.0; dy = y0 - h; dy = np.where(np.abs(dy) < .05, .05, dy); deep = Hh * (np.exp(-(h - yb) / Hh) - math.exp(-(y0 - yb) / Hh)) / dy; ws = 1 + .6 * fbm(np.stack([lo * 9, la * 30, lo * 0], -1).astype(np.float32), 1, 5, seed + 61); f = 1 - np.exp(-np.maximum(T - 8, 0) * (1 / air + .030 * deep * ws)); hm = np.stack([hz[..., k] for k in range(3)], -1); c = c * (1 - f[..., None]) + hm * f[..., None]; al = (T > 0).astype(np.float32); c = c * al[..., None]
+    yb, Hh = river, 13.0; dy = y0 - h; dy = np.where(np.abs(dy) < .05, .05, dy); deep = Hh * math.exp(-(y0 - yb) / Hh) * np.expm1(dy / Hh) / dy; ws = 1 + .6 * fbm(np.stack([lo * 9, la * 30, lo * 0], -1).astype(np.float32), 1, 5, seed + 61); f = 1 - np.exp(-np.maximum(T - 8, 0) * (1 / air + .030 * deep * ws)); hm = np.stack([hz[..., k] for k in range(3)], -1); c = c * (1 - f[..., None]) + hm * f[..., None]; al = (T > 0).astype(np.float32); c = c * al[..., None]
     if trees:
-        tr = _find(trees, P, river, seed, 26.0, 520.0, 210.0); g = np.random.default_rng(seed); t = np.hypot(tr[:, 0], tr[:, 2]); o = np.argsort(-t); tr, t = tr[o], t[o]; hh = 3.6 + 5.4 * tr[:, 3] ** 1.5; dy = y0 - tr[:, 1]; dy = np.where(np.abs(dy) < .05, .05, dy); de = Hh * (np.exp(-(tr[:, 1] - yb) / Hh) - math.exp(-(y0 - yb) / Hh)) / dy; ff = 1 - np.exp(-np.maximum(t - 8, 0) * (1 / air + .030 * de)); M = np.stack([tr[:, 0], tr[:, 1], tr[:, 2], hh, hh * g.uniform(.38, .52, len(tr)), g.integers(0, 9, len(tr)), ff, g.uniform(.9, 1.7, len(tr))], 1).astype(np.float32)
+        tr = _find(trees, P, river, seed, 26.0, 520.0, 210.0); g = np.random.default_rng(seed); t = np.hypot(tr[:, 0], tr[:, 2]); o = np.argsort(-t); tr, t = tr[o], t[o]; hh = 3.6 + 5.4 * tr[:, 3] ** 1.5; dy = y0 - tr[:, 1]; dy = np.where(np.abs(dy) < .05, .05, dy); de = Hh * math.exp(-(y0 - yb) / Hh) * np.expm1(dy / Hh) / dy; ff = 1 - np.exp(-np.maximum(t - 8, 0) * (1 / air + .030 * de)); M = np.stack([tr[:, 0], tr[:, 1], tr[:, 2], hh, hh * g.uniform(.38, .52, len(tr)), g.integers(0, 9, len(tr)), ff, g.uniform(.9, 1.6, len(tr)), _lit(tr, P, river, seed, *[float(v) for v in sun])], 1).astype(np.float32)
         spr = np.stack([pine(100 + k) for k in range(9)]); _plant(c, al, T, M, spr, l0, l1, a0, a1, y0, hz, f.astype(np.float32))
     al = gaussian_filter(al, .6); c = np.stack([gaussian_filter(c[..., k], .40) for k in range(3)], -1); c = c.astype(np.float32)
     def look(d):
