@@ -5,7 +5,7 @@ import { SKILL } from './skills.js';
 const { abs, max, min } = Math;
 export const LEVELS = [
   { n: 'Easy', delay: 30, guard: 0.30, low: 0.04, pun: 0.10, brk: 0.10, combo: 0, act: 0.030, idle: 34, err: 0.30, adapt: 0.0, tech: 0.1, whiff: 0.03, step: 0.05, fin: 0.1, dmg: 1 },
-  { n: 'Normal', delay: 22, guard: 0.56, low: 0.16, pun: 0.36, brk: 0.28, combo: 0.35, act: 0.055, idle: 20, err: 0.16, adapt: 0.4, tech: 0.4, whiff: 0.18, step: 0.12, fin: 0.35, dmg: 1 },
+  { n: 'Normal', delay: 21, guard: 0.60, low: 0.18, pun: 0.44, brk: 0.30, combo: 0.42, act: 0.062, idle: 18, err: 0.13, adapt: 0.4, tech: 0.4, whiff: 0.18, step: 0.12, fin: 0.35, dmg: 1 },
   { n: 'Hard', delay: 17, guard: 0.76, low: 0.34, pun: 0.70, brk: 0.50, combo: 0.75, act: 0.080, idle: 12, err: 0.07, adapt: 0.8, tech: 0.7, whiff: 0.45, step: 0.18, fin: 0.7, dmg: 1 },
   { n: 'Master', delay: 13, guard: 0.90, low: 0.52, pun: 0.92, brk: 0.68, combo: 1, act: 0.105, idle: 7, err: 0.025, adapt: 1, tech: 0.88, whiff: 0.72, step: 0.22, fin: 0.9, dmg: 1 },
 ];

@@ -9,8 +9,8 @@ export const keyName = (c) => ({ ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp
 
 export class Input {
   constructor() {
-    this.down = new Set(); this.keys = KEYS.map((k) => ({ ...k })); this.touch = 0; this.two = false; this.last = 'keys'; this.on = true; this.pads = []; this.nav = null; this.hit = new Set(); this.padPrev = [];
-    addEventListener('keydown', (e) => { if (e.target.closest?.('input,textarea')) return; if (e.repeat) { if (this.block(e.code)) e.preventDefault(); return; } this.last = 'keys'; this.down.add(e.code); this.hit.add(e.code); if (this.capture) { const f = this.capture; this.capture = null; e.preventDefault(); f(e.code); return; } if (this.nav?.(this.word(e.code), e.code, e)) e.preventDefault(); else if (this.block(e.code)) e.preventDefault(); });
+    this.down = new Set(); this.keys = KEYS.map((k) => ({ ...k })); this.touch = 0; this.two = false; this.last = 'keys'; this.on = true; this.pads = []; this.nav = null; this.lat = [0, 0]; this.hit = new Set(); this.padPrev = [];
+    addEventListener('keydown', (e) => { if (e.target.closest?.('input,textarea')) return; if (e.repeat) { if (this.block(e.code)) e.preventDefault(); return; } this.last = 'keys'; this.down.add(e.code); this.hit.add(e.code); this.keys.forEach((m, i) => { for (const k of ACTS) if (m[k] === e.code || ALT[i][k] === e.code) this.lat[i] |= BIT[k]; }); if (this.capture) { const f = this.capture; this.capture = null; e.preventDefault(); f(e.code); return; } if (this.nav?.(this.word(e.code), e.code, e)) e.preventDefault(); else if (this.block(e.code)) e.preventDefault(); });
     addEventListener('keyup', (e) => this.down.delete(e.code)); addEventListener('blur', () => { this.down.clear(); this.touch = 0; }); addEventListener('gamepadconnected', () => { this.onpad?.(true); }); addEventListener('gamepaddisconnected', () => this.onpad?.(false));
   }
   block(c) { return /^Arrow|^Space|^Numpad|^Slash|^Quote/.test(c); }
@@ -22,13 +22,15 @@ export class Input {
     const L = navigator.getGamepads ? [...navigator.getGamepads()].filter((g) => g && g.connected) : []; this.pads = L.map((g) => this.pad(g)); L.forEach((g, i) => { const v = this.pads[i], p = this.padPrev[i] ?? 0; const d = v & ~p; if (d) this.last = 'pad'; const st = g.buttons[9]?.pressed, ps = this.padSt?.[i]; if (this.nav) { if (d & B.L) this.nav('left', '', i); if (d & B.R) this.nav('right', '', i); if (d & B.U) this.nav('up', '', i); if (d & B.D) this.nav('down', '', i); if (d & B.W) this.nav('ok', '', i); if (d & B.G) this.nav('back', '', i); if (st && !ps) this.nav('pause', '', i); } (this.padSt ??= [])[i] = st; this.padPrev[i] = v; });
   }
   // the buttons of player i; alone, every device is yours
-  get(i) { if (!this.on) return 0; if (!this.two) return i ? 0 : this.key(0) | this.key(1) | this.touch | (this.pads[0] ?? 0) | (this.pads[1] ?? 0); const p = this.pads; return this.key(i) | (i ? (p.length > 1 ? p[1] : 0) : (p[0] ?? 0) | this.touch); }
+  // a tap shorter than one frame still counts: it waits in `lat` for the next step of the rules
+  get(i) { const l = this.two ? this.lat[i] : i ? 0 : this.lat[0] | this.lat[1]; if (this.two) this.lat[i] = 0; else if (!i) this.lat[0] = this.lat[1] = 0; return this.on ? l | this.held(i) : 0; }
+  held(i) { if (!this.two) return i ? 0 : this.key(0) | this.key(1) | this.touch | (this.pads[0] ?? 0) | (this.pads[1] ?? 0); const p = this.pads; return this.key(i) | (i ? (p.length > 1 ? p[1] : 0) : (p[0] ?? 0) | this.touch); }
 }
 
 // ---------------------------------------------------------------- glass
 // Every finger is matched to the nearest button under it, may slide from one to the next, and counts from the first touch.
 export const LAYOUT = { // centre from the left or right lower corner, and size, in hundredths of the screen's height
-  pad: { side: 0, x: 28, y: 29, r: 23.5 }, fast: { side: 1, x: 47, y: 19, r: 11.5 }, heavy: { side: 1, x: 22, y: 27, r: 11.5 }, low: { side: 1, x: 71, y: 13.5, r: 9 }, grab: { side: 1, x: 47, y: 44, r: 9 }, skill: { side: 1, x: 24, y: 53, r: 9.5 }, finisher: { side: 1, x: 70, y: 38, r: 9.5 } };
+  pad: { side: 0, x: 28, y: 29, r: 23.5 }, fast: { side: 1, x: 41, y: 18, r: 11.5 }, heavy: { side: 1, x: 17, y: 28, r: 11.5 }, low: { side: 1, x: 63, y: 12, r: 9 }, grab: { side: 1, x: 41, y: 42.5, r: 9 }, skill: { side: 1, x: 17.5, y: 53, r: 9.5 }, finisher: { side: 1, x: 62.5, y: 34.5, r: 9.5 } };
 export class Touch {
   constructor(input, root, icon, saved) {
     this.input = input; this.root = root; this.L = JSON.parse(JSON.stringify(LAYOUT)); this.scale = 1; this.alpha = 0.85; if (saved) this.restore(saved); this.f = new Map(); this.el = {}; this.vib = true; const mk = (k, c, h) => { const d = document.createElement('div'); d.className = 'tb ' + c; d.innerHTML = h; root.append(d); this.el[k] = d; return d; };
@@ -45,7 +47,7 @@ export class Touch {
     const [px, py, pr] = this.at('pad', w, h); const dx = x - px, dy = y - py; const inPad = Math.hypot(dx, dy) < pr * (was?.pad ? 2.2 : 1.35) && x < w * 0.55; if (inPad && !(was && !was.pad)) { const a = dx / pr, b = dy / pr; let m = 0; const dead = 0.16; if (b < -0.42 && Math.abs(a) < -b * 1.25) { m = a < 0 ? B.U : B.V; if (was?.pad && was.m & (B.U | B.V)) m = was.m & (B.U | B.V); } else { if (a < -dead) m |= B.L; else if (a > dead) m |= B.R; if (b > 0.34 && b > Math.abs(a) * 0.55) m |= B.D; if (b > 0.5 && Math.abs(a) < b * 0.5) m = B.D; } return { pad: 1, m }; }
     let best = null, bd = 1e9; for (const k of ['fast', 'heavy', 'low', 'grab', 'skill', 'finisher']) { if (k === 'finisher' && !this.fin) continue; const [bx, by, r] = this.at(k, w, h); const d = Math.hypot(x - bx, y - by) - r; if (d < bd) { bd = d; best = [k, r]; } } if (best && bd < best[1] * 0.42 && !(was?.pad)) return { k: best[0], m: BIT[best[0]] }; return null;
   }
-  sum() { let m = 0; for (const z of this.f.values()) m |= z.m; const d = m & ~this.input.touch; this.input.touch = m; if (d && this.vib) navigator.vibrate?.(8); for (const k of ['fast', 'heavy', 'low', 'grab', 'skill', 'finisher']) this.el[k].classList.toggle('on', !!(m & BIT[k])); const p = this.el.pad.children; [[1, B.L], [2, B.R], [3, B.D], [4, B.U], [5, B.V]].forEach(([i, b]) => p[i].classList.toggle('on', !!(m & b))); }
+  sum() { let m = 0; for (const z of this.f.values()) m |= z.m; const d = m & ~this.input.touch; this.input.touch = m; this.input.lat[0] |= d; if (d && this.vib) navigator.vibrate?.(8); for (const k of ['fast', 'heavy', 'low', 'grab', 'skill', 'finisher']) this.el[k].classList.toggle('on', !!(m & BIT[k])); const p = this.el.pad.children; [[1, B.L], [2, B.R], [3, B.D], [4, B.U], [5, B.V]].forEach(([i, b]) => p[i].classList.toggle('on', !!(m & b))); }
   show(on) { this.live = on; this.root.classList.toggle('show', on || !!this.edit); if (!on) { this.f.clear(); this.input.touch = 0; this.sum(); } }
   hero(id, icon) { this.el.skill.querySelector('span').innerHTML = icon(id); }
   state(cd, fin) { const s = this.el.skill; if (cd !== this.cd) { this.cd = cd; s.style.setProperty('--cd', cd.toFixed(3)); s.classList.toggle('wait', cd > 0); } if (fin !== this.fin) { this.fin = fin; this.el.finisher.classList.toggle('ready', !!fin); } }

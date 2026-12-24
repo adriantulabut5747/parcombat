@@ -30,7 +30,7 @@ h1,h2,h3,.d{font-family:Parcombat,"Parcombat Text",serif;font-weight:400;margin:
 .bar.low .hp{animation:low .5s infinite alternate}@keyframes low{to{filter:brightness(1.5) saturate(1.5) hue-rotate(-18deg)}}
 .bar:after{content:"";position:absolute;inset:0;background:url(../assets/ui/bar.webp) center/100% 100%}
 .nm{position:absolute;top:2.25rem;left:4.5rem;font-size:1.12rem;color:var(--bone);text-shadow:0 .06em .2em #000,0 0 .5em #000;letter-spacing:.08em;white-space:nowrap}.r .nm{left:auto;right:4.5rem}
-.nm small{font:.62em "Parcombat Text";color:var(--dim);letter-spacing:.02em;margin-left:.6em}.r .nm small{margin:0 .6em 0 0}
+.nm small{font:.62em "Parcombat Text";color:var(--dim);letter-spacing:.02em;margin-left:.6em}
 .pips{position:absolute;top:2.2rem;right:1.6rem;display:flex;gap:.1rem;flex-direction:row-reverse}.r .pips{right:auto;left:1.6rem;flex-direction:row}
 .pips i{width:1.25rem;height:1.25rem;background:url(../assets/ui/pip.webp) 0 0/200% 100%}.pips i.on{background-position:100% 0;animation:pip .5s}@keyframes pip{from{transform:scale(2.4);filter:brightness(3)}}
 .cd{position:absolute;top:1.95rem;right:6rem;width:1.8rem;height:1.8rem;opacity:.95}.r .cd{right:auto;left:6rem}.cd .ic{width:100%;height:100%;font-size:1rem}
@@ -53,7 +53,7 @@ h1,h2,h3,.d{font-family:Parcombat,"Parcombat Text",serif;font-weight:400;margin:
 .ann.slam{animation:slam var(--d,1.5s) both}@keyframes slam{0%{opacity:0;transform:scale(3.2)}9%{opacity:1;transform:scale(.96)}13%{transform:scale(1.03)}17%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 .sub{position:absolute;left:0;right:0;bottom:calc(var(--sb) + .45rem);text-align:center;opacity:0;transition:opacity .4s;font-size:1.15rem;color:var(--bone);text-shadow:0 0 .4em #000,0 .06em .1em #000}.sub.on{opacity:1}.sub b{font:1em Parcombat;color:var(--gold);letter-spacing:.08em;margin-right:.7em}
 .net{position:absolute;top:calc(var(--st) + 5.1rem);left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--dim);text-shadow:0 0 .3em #000;white-space:nowrap}.net.bad{color:#ff9a4e}
-.pz{pointer-events:auto;position:absolute;top:calc(var(--st) + 4.9rem);right:calc(var(--sr) + 1rem);width:2.3rem;height:2.3rem;display:grid;place-items:center;opacity:.7}.pz .ic{width:1.3rem;height:1.3rem}
+.pz{pointer-events:auto;position:absolute;top:calc(var(--st) + 4.9rem);right:calc(var(--sr) + 1rem);width:2.3rem;height:2.3rem;display:grid;place-items:center;opacity:.92;filter:drop-shadow(0 0 .25rem #000) drop-shadow(0 1px 1px #000)}.pz .ic{width:1.3rem;height:1.3rem}
 #hud.clean .side,#hud.clean .clock,#hud.clean .combo,#hud.clean .pz{opacity:0;transition:opacity .3s}
 
 /* ---- training */
@@ -80,7 +80,7 @@ h1,h2,h3,.d{font-family:Parcombat,"Parcombat Text",serif;font-weight:400;margin:
 .edit .tb{pointer-events:none;opacity:1!important}.edit .tb.sel{outline:2px dashed var(--gold2);outline-offset:3px}
 
 /* ---- screens */
-#ui{z-index:3}#ui>.scr{position:absolute;inset:0;padding:calc(var(--st) + 1.1rem) calc(var(--sr) + 1.8rem) calc(var(--sb) + 1.1rem) calc(var(--sl) + 1.8rem);animation:scr .35s both}@keyframes scr{from{opacity:0}}
+#ui{z-index:3;pointer-events:none}#ui>.scr{pointer-events:auto}#ui>.scr{position:absolute;inset:0;padding:calc(var(--st) + 1.1rem) calc(var(--sr) + 1.8rem) calc(var(--sb) + 1.1rem) calc(var(--sl) + 1.8rem);animation:scr .35s both}@keyframes scr{from{opacity:0}}
 .scr.shade{background:linear-gradient(90deg,rgba(5,4,4,.88),rgba(5,4,4,.55) 45%,rgba(5,4,4,.15))}.scr.dark{background:rgba(6,5,5,.80)}
 .top{display:flex;align-items:center;gap:1rem;height:2.6rem}.top h1{font-size:1.9rem;color:var(--gold2);line-height:1}.top .sp{flex:1}
 .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:2.9rem;border:.95rem solid transparent;border-image:url(../assets/ui/btn.webp) 34 40 fill/.95rem;font:1.12rem/1 Parcombat;letter-spacing:.07em;color:#cdb68a;transition:transform .12s,color .12s;white-space:nowrap}
@@ -141,3 +141,5 @@ h1,h2,h3,.d{font-family:Parcombat,"Parcombat Text",serif;font-weight:400;margin:
 @media (prefers-reduced-motion:reduce){#ui *{animation-duration:.01s!important}}
 .who1 .btn{margin-top:.7rem}
 .sel .who1 .btn{position:fixed;top:calc(var(--st) + .7rem);right:calc(var(--sr) + 1.4rem);margin:0}
+
+@media (pointer:coarse){.keysl{top:27%;left:calc(var(--sl) + 1.2rem)}.keysl div:nth-child(n+4){display:none}.fd{left:calc(50% - 1rem);font-size:.74rem;gap:.8rem;padding:.2rem .6rem}}

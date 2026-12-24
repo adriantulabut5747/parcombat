@@ -29,5 +29,5 @@ export class Camera {
     const k = this.sh; const sx = (Math.sin(t * 91) + Math.sin(t * 57 + 1)) * 0.5 * k, sy = (Math.sin(t * 83 + 2) + Math.sin(t * 47)) * 0.5 * k * 1.3;
     this.eye = [eye[0] + sx, eye[1] + sy, eye[2]]; this.at = [at[0] + sx * 0.8, at[1] + sy * 0.8, at[2]]; this.fov = fov; if (!o.shot) this.cut = false;
   }
-  apply(cam, aspect) { cam.fov = this.fov; cam.aspect = aspect; cam.position.set(...this.eye); cam.up.set(Math.sin(this.roll), Math.cos(this.roll), 0); cam.lookAt(...this.at); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+  apply(cam, aspect) { cam.fov = this.fov; cam.aspect = aspect; cam.position.set(...this.eye); cam.up.set(Math.sin(this.roll), Math.cos(this.roll), 0); cam.lookAt(...this.at); if (this.shift) cam.setViewOffset(1000, 1000 / aspect, this.shift * 1000, 0, 1000, 1000 / aspect); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
 }

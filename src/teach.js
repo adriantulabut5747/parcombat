@@ -15,14 +15,14 @@ export class Partner {
   constructor(F, G) { this.F = F; this.G = G; this.mode = 'stand'; this.rec = []; this.play = -1; this.p = new Pilot(F); this.n = 0; this.t = 0; }
   // S seen from fighter 1
   think(S, mine) {
-    const f = S.p[1], o = S.p[0]; this.n++; const back = f.side > 0 ? B.L : B.R; const free = f.act <= A.RISE;
+    const f = S.p[1], o = S.p[0]; this.n++; const back = f.side > 0 ? B.L : B.R; const free = f.act <= A.RISE; const gap = Math.abs(o.x - f.x), fwd = f.side > 0 ? B.R : B.L; const walk = f.act === A.WALKF || f.act === A.WALKB; // far away, they come to you
     if (f.act === A.DOWN && f.stun <= 0 && f.t > 24) return back;
     switch (this.mode) {
       case 'crouch': return B.D; case 'guard': { const low = o.act === A.ATK && this.G.moves[o.mv].hits.some((h) => h.lv === 2 && h.i + h.a >= o.t); return low ? B.D | back : back; }
       case 'first': if (o.act === A.ATK || f.act === A.HURT) { this.g = 34; } if (f.act === A.HURT || (f.act <= A.RISE && this.hitOnce)) { this.hitOnce = 1; const low = o.act === A.ATK && this.G.moves[o.mv].hits.some((h) => h.lv === 2 && h.i + h.a >= o.t); if (--this.g > 0) return low ? B.D | back : back; this.hitOnce = 0; } return 0;
-      case 'jab': if (this.p.busy) return this.p.step(S, 1); if (free && f.t > 26 && Math.abs(o.x - f.x) < 1.7) { this.p.set([['F', 'fF', 'H'][(this.n >> 6) % 3]]); return this.p.step(S, 1); } if (f.act === A.BLOCK || f.act === A.CBLOCK) this.jb = 1; return this.jb && free ? ((this.jb = 0), B.F) : back;
-      case 'slow': if (this.p.busy) return this.p.step(S, 1); if (free && f.t > 44 && Math.abs(o.x - f.x) < 1.9 && o.act <= A.RISE) { this.p.set([this.slow ?? 'H']); return this.p.step(S, 1); } return 0;
-      case 'low': if (this.p.busy) return this.p.step(S, 1); if (free && f.t > 50 && Math.abs(o.x - f.x) < 2) { this.p.set(['L']); return this.p.step(S, 1); } return 0;
+      case 'jab': if (this.p.busy) return this.p.step(S, 1); if (free && f.t > 26 && Math.abs(o.x - f.x) < 1.7) { this.p.set([['F', 'fF', 'H'][(this.n >> 6) % 3]]); return this.p.step(S, 1); } if (f.act === A.BLOCK || f.act === A.CBLOCK) this.jb = 1; if (this.jb && free) { this.jb = 0; return B.F; } return o.act === A.ATK ? back : gap > (walk ? 1.35 : 1.6) ? fwd : 0;
+      case 'slow': if (this.p.busy) return this.p.step(S, 1); if (free && f.t > 44 && Math.abs(o.x - f.x) < 1.9 && o.act <= A.RISE) { this.p.set([this.slow ?? 'H']); return this.p.step(S, 1); } return free && gap > (walk ? 1.45 : 1.8) ? fwd : 0;
+      case 'low': if (this.p.busy) return this.p.step(S, 1); if (free && f.t > 50 && gap < 1.45) { this.p.set(['L']); return this.p.step(S, 1); } return free && gap > (walk ? 1.1 : 1.4) ? fwd : 0;
       case 'grab': if (this.p.busy) return this.p.step(S, 1); if (free && f.t > 50 && Math.abs(o.x - f.x) < 1.2) { this.p.set(['T']); return this.p.step(S, 1); } return free && Math.abs(o.x - f.x) > 1 ? (f.side > 0 ? B.R : B.L) : 0;
       case 'step': return free && f.t > 40 ? (this.n % 2 ? B.U : 0) : 0;
       case 'copy': { // a mirror a second and a half behind
@@ -36,7 +36,7 @@ export class Partner {
 // ---- what is on the screen in training
 export class Drill {
   constructor(app, m, o) { this.app = app; this.m = m; this.F = m.ch[0]; this.partner = new Partner(m.ch[1], m.ch[0]); this.o = o; this.log = []; this.adv = null; this.show = { keys: true, frames: true }; this.k = 0; this.last = 0; }
-  start(m) { m.view.low = this.o.lesson !== undefined || this.o.first ? 1 : 0; const r = m.hud.root; this.fd = el('div', 'fd'); this.kl = el('div', 'keysl'); this.box = el('div', 'lesson'); this.box.style.display = 'none'; r.append(this.fd, this.kl, this.box); this.frames(); if (this.o.lesson !== undefined) this.lesson(this.o.lesson); else if (this.o.first) this.firstLesson(); }
+  start(m) { m.view.low = this.o.lesson !== undefined || this.o.first ? 1 : 0; const r = m.hud.root; this.fd = el('div', 'fd'); this.kl = el('div', 'keysl'); this.box = el('div', 'lesson'); this.box.style.display = 'none'; if (this.o.first) { this.fd.style.visibility = 'hidden'; if (this.app.ui.touchy) this.kl.style.visibility = 'hidden'; } r.append(this.fd, this.kl, this.box); this.frames(); if (this.o.lesson !== undefined) this.lesson(this.o.lesson); else if (this.o.first) this.firstLesson(); }
   input(m, go) { const I = go[0]; const c = I; if (c !== this.last) { this.last = c; this.log.unshift([c, 0]); if (this.log.length > 9) this.log.pop(); this.dirty = 1; } else if (this.log[0]) this.log[0][1]++; if (m.sim.S.ph === PH.FIGHT) go[1] = this.partner.think(m.sim.S, I); }
   step(m) { this.measure(m); this.check(m); }
   // who can move first, and by how much
