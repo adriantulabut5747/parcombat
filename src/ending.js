@@ -23,7 +23,7 @@ export class Ending {
       { st, air: air[2], act: A.WALKF, foe: null, text: L[2], last: st === 'eaves' || st === 'gorge' ? 1 : 0, x: -1.5, walk: 0.0042, cam: [[0.2, 1.0, 4.2, -0.9, 1.0, 30], [0.0, 1.9, 6.6, 0.2, 1.5, 32]] }]; this.other = king ? 'kalpe' : 'henry'; this.text = ''; this.big = ''; }
   async load() { await this.set(0); }
   async set(n) {
-    const s = this.shots[n]; const { app } = this; const v = app.view; if (this.st !== s.st) { if (this.st) v.dispose(); await v.load([this.F, ALL[this.other]], [0, 0], s.st); this.st = s.st; app.snd.voice(this.id); }
+    const s = this.shots[n]; const { app } = this; const v = app.view; if (this.st !== s.st) { this.off = true; if (this.st) v.dispose(); await v.load([this.F, ALL[this.other]], [0, 0], s.st); this.st = s.st; this.off = false; app.snd.voice(this.id); }
     const sim = this.sim = new Sim({ ch: [this.F, ALL[this.other]], stage: { half: 6, depth: 1.4 }, rounds: 3, time: 60, intro: 0 }); sim.ev.length = 0; const [a, b] = sim.S.p; sim.S.ph = PH.FIGHT; sim.S.last = s.last; a.x = s.x; a.z = 0; a.act = s.act; a.t = 0; b.x = s.foe ? s.x + 1.55 : 60; b.z = s.foe ? -0.55 : 0; b.act = s.foe ?? A.IDLE; b.t = s.foe ? 60 : 0; b.hp = s.foe ? 0 : 100; b.stun = 9999; v.attach(sim); if (v.V[1]) v.V[1].mesh.visible = !!s.foe; if (s.last && v.stage.k !== undefined) v.stage.k = 1; this.k = n; this.t = 0; this.text = s.text; this.big = ''; this.on?.(this.text, ''); if (n === 1) app.snd.say(this.id, 'win', { v: 0.8, force: 1, at: 0.6 }); app.snd.lastRound(n === 2 ? 1 : 0);
   }
   frame(dt) {

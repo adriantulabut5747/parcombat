@@ -90,25 +90,69 @@ for sg in (-1, 1): F.add(np.array([[(sg * 5.4, B0 + 5.4, Z + 6.4), (sg * 5.4, B0
 for sg in (-1, 1):
     block(sg * 10.6, B0, Z - .5, 9, 4.2, 7, 110 + sg, 2, 2.0); hiproof(F, sg * 10.6, B0 + 4.4, B0 + 7.4, Z - .5, 4.9, 2.0, slate, 'x', 0, .4); block(sg * 18.6, B0 - .4, Z - 2, 8, 5.4, 7, 120 + sg, 2, 2.0); hiproof(F, sg * 18.6, B0 + 5.2, B0 + 8.0, Z - 2, 4.4, 1.6, slate, 'x', 0, .4)
 ttower(-14.6, Z + 1.5, 2.3, B0 - 1, B0 + 9.0, 130, 3.0); ttower(15.2, Z + 1.5, 2.2, B0 - 1, B0 + 11.4, 131, 3.2); ttower(-7.2, Z - 2, 1.6, B0, B0 + 9.6, 132, 3.3, False); ttower(7.4, Z - 2, 1.4, B0, B0 + 8.4, 133, 3.2, False); ttower(-23, Z, 1.7, B0 - 2, B0 + 5.8, 134, 3.0); ttower(23.2, Z, 1.6, B0 - 2, B0 + 7.2, 135, 3.4)
-F.add(box(Place((0, B0 - 1.0, Z + 5), np.eye(3)), (46, 2.0, 16), 8, 32, 2), lambda c: ashlar(c, '#c9bb98', .7, 1.4, 136, joint=.04, streak=.6, moss_=.2), 'x', wrap=True, dens=.4)
+def weir(c):
+    k = ashlar(c, '#c9bb98', .7, 1.4, 136, joint=.04, streak=.7, moss_=.35); x, y = c.P[..., 0], B0 - c.P[..., 1]; k.over(stone(c, '#e9dcbc', seed=137, scale=.4), ss(.06, 0, np.abs(y - .35) - .30), .10); k.over(gd(c), ss(.05, .02, np.abs(y - .78)), .02); a = (x + 1.9) % 3.8 - 1.9; r = np.where(y > 3.0, np.abs(a), np.hypot(a, y - 3.0)); on = (np.abs(x) < 24) * (y > 1.6); k.over(stone(c, '#e3d5b2', seed=139, scale=.4), ss(1.42, 1.36, r) * on, .08); k.over(plain(c, '#1a2421', .9), ss(1.16, 1.10, r) * on, -.3); k.paint(rgb('#46503a'), ss(3.2, 6.5, y + fbm(c.P, .5, 4, 140)) * .6); return k
+F.add(box(Place((0, B0 - 3.2, Z + 3.5), np.eye(3)), (51, 6.4, 19), 8, 60, 3), weir, 'x', wrap=True, dens=.45)
 for i in range(30): x = -22 + i * 1.5; (pd(lathe([(.10, 0), (.16, .3), (.08, .8), (.14, .95)], 8, 6, c=(x, B0, Z + 12.6)), lambda c: stone(c, '#efe4c8', seed=137), dens=.25) if abs(x) > 1 else None)
 F.add(box(Place((0, B0 + 1.05, Z + 12.6), np.eye(3)), (46, .22, .5), 6, 24, 2), lambda c: stone(c, '#efe4c8', seed=138, scale=.5), 'x', wrap=True, dens=.3)
-# the rock, and rock nearer by with the side falls
-def crag(P, D): p = P.astype(np.float32); n = fbm(np.stack([p[..., 0] * .16, p[..., 1] * .06, p[..., 2] * .16], -1), 1, 6, 12, ridged=True); l = np.round(p[..., 1] / 2.6) * 2.6 - p[..., 1]; return P + v3(1, .15, 1) * D * ((n - .35) * 4.6 + l * .30 + fbm(p, .5, 4, 13) * .7)[..., None]
-def rockp(c): y = c.P[..., 1] + fbm(c.P, .15, 4, 140); k = stone(c, '#8f8a7c', seed=141, scale=.4, rough=.9); f = fbm(np.stack([c.P[..., 0] * .9, c.P[..., 1] * .25, c.P[..., 2] * .9], -1), 1, 6, 142, ridged=True); k.tint((.45 + .95 * f).astype(np.float32), 1); k.h += f * .4 + np.sin(y * 3) * .05; w = ss(.1, .4, fbm(np.stack([c.P[..., 0] * .5, c.P[..., 1] * .1, c.P[..., 2] * .5], -1), 1, 4, 143)); k.tint(.6, w * .7); gr = ss(.45, .8, c.N[..., 1] + .5 * fbm(c.P, .5, 4, 144)); k.over(M(c, shade(rgb('#5f7a3c'), .6 + .9 * (.5 + fbm(c.P, 2, 5, 145))), .08, .95), gr); return k
-for i, (x, y, z, r, d) in enumerate(((0, -12, Z + 3, (30, 15.4, 13), .12), (-27, -9, -34, (13, 19, 9), .22), (27, -9, -36, (13, 20, 9), .22), (-17.5, -12, -25, (5.5, 14.2, 5), .30), (18.5, -12, -26, (5.5, 15, 5), .30), (-48, -10, -70, (20, 24, 14), .08), (50, -10, -74, (21, 26, 14), .08), (-10, -20, -46, (8, 16.5, 6), .16), (11.5, -21, -44, (8, 17, 6), .16))): F.add(ball((x, y, z), r, 46, 34, crag), rockp, 'x', wrap=True, dens=d)
+# the rock: broken columns and ledges, a rim that runs on to both sides, bushes where anything can hold
+def carve(p, seed):
+    f1, f2, a = voronoi(p, (.30, .13, .30), seed); g1, g2, b = voronoi(p, (.95, .50, .95), seed + 7); w = fbm(p, .18, 3, seed + 2); l = np.floor(p[..., 1] / 2.9 + w * 1.6); big = fbm(np.stack([p[..., 0] * .055, p[..., 1] * .020, p[..., 2] * .055], -1), 1, 5, seed + 4, ridged=True)
+    return a * 1.7 + ss(.20, 0, f2 - f1) * .8 + b * .60 + ss(.16, 0, g2 - g1) * .30 + rnd(l, seed) * .95 + np.clip(.62 - big, 0, 1) * 4.0 + fbm(p, .9, 4, seed + 5) * .25
+def rockp(seed, wet=()):
+    def f(c):
+        P = c.P.astype(np.float32); k = stone(c, '#a1988a', seed=seed, scale=.45, rough=.9); f1, f2, a = voronoi(P, (.30, .13, .30), seed); g1, g2, b = voronoi(P, (.95, .50, .95), seed + 7); k.tint((.80 + .30 * a + .20 * (b - .5)).astype(np.float32), 1); k.tint(.42, ss(.12, .01, f2 - f1) * .8); k.tint(.60, ss(.10, .01, g2 - g1) * .6); y = P[..., 1] + 1.6 * fbm(P, .18, 3, seed + 2)
+        k.tint((.92 + .14 * np.sin(y * 3.1) + .08 * np.sin(y * 7.7 + 1)).astype(np.float32), 1); run = fbm(np.stack([P[..., 0] * .8, P[..., 1] * .07, P[..., 2] * .8], -1), 1, 5, seed + 9); k.paint(rgb('#3c3b35'), ss(.10, .55, run) * .60); k.paint(rgb('#c9b48c'), ss(.15, .55, fbm(P, .22, 4, seed + 11)) * .45); k.h += b * .25 - ss(.10, 0, g2 - g1) * .2
+        for wx, wz, wr in wet: k.paint(rgb('#26302a'), ss(wr + 1.6, wr, np.abs(P[..., 0] - wx)) * (np.abs(P[..., 2] - wz) < 9) * .5)
+        gr = ss(.50, .74, c.N[..., 1] + .30 * fbm(P, .55, 4, seed + 13)); k.over(M(c, shade(rgb('#6d8038'), .55 + .95 * (.5 + fbm(P, 1.6, 5, seed + 14))), .10, .95), gr); k.paint(rgb('#a58d45'), gr * ss(.1, .5, fbm(P, .4, 4, seed + 15)) * .55); return k
+    return f
+class Cliff:
+    """path: (x, z) along the rim, the open side to the left of the way it goes."""
+    def __init__(c, path, top, base, seed, back=26, nu=360, nf=92, nb=18, rise=.10, wet=(), closed=False, dens=.2, bush=60, bz=.42, wild=0, tall=0, keep=0, into=None):
+        t = np.linspace(0, 1, nu + 1); q = spline(np.array([(x, 0, z) for x, z in path], float), t); T = np.gradient(q, axis=0)
+        if closed: T[0] = T[-1] = (q[1] - q[-2])
+        T = unit(T); N = np.stack([-T[:, 2], 0 * T[:, 0], T[:, 0]], -1)
+        if wild: k = ss(keep, keep + 10, np.abs(q[:, 0])); q = q - N * ((fbm(q.astype(np.float32), .045, 4, seed + 40) * .5 + .5) * wild * k)[:, None]; T = unit(gaussian_filter(np.gradient(q, axis=0), (3, 0))); N = np.stack([-T[:, 2], 0 * T[:, 0], T[:, 0]], -1)
+        tp = top + tall * fbm(q.astype(np.float32), .06, 3, seed + 41) * (ss(keep - 2, keep + 8, np.abs(q[:, 0])) if tall else 0); wk = np.zeros(nu + 1)
+        for wx, wz, wr in wet: wk = np.maximum(wk, ss(wr + .9, wr * .8, np.abs(q[:, 0] - wx)) * (np.abs(q[:, 2] - wz) < 9))
+        tp = tp - .8 * wk; c.tp = tp; c.wk = wk; c.into = into; c.q, c.N, c.top, c.back, c.rise, c.seed, c.closed, c.cen = q, N, top, back, rise, seed, closed, q.mean(0)
+        V = np.linspace(0, 1, nf + 1); H = tp[:, None] - base; y = tp[:, None] - H * V[None] ** 1.12; dn = tp[:, None] - y; f = q[:, None] * 1.0 + N[:, None] * (dn * .13 * (1 - wk[:, None]) - .2)[..., None]; f[..., 1] = y; d = carve(f.astype(np.float32), seed) - 2.2; d = np.minimum(d, .55 * dn + .9) + 1.1 * (1 - ss(0, 1.3, dn)) + 1.0 * (1 - ss(0, .35, dn)); d = d * (1 - wk[:, None]) + wk[:, None] * (1.5 + .22 * (d - 1)); d = np.where(dn < .01, d[:, 2:3] + .7, d); c.edge = np.median(d[:, :6], 1); y2 = f[..., 1] + (fbm(f.astype(np.float32), .35, 4, seed + 20) * .5) * ss(0, 1, dn)
+        F_ = f - N[:, None] * d[..., None]; F_[..., 1] = y2; b = np.linspace(1, 0, nb + 1)[:-1] ** 1.6; pl = np.stack([c.at(i / nu, k * back) for k in b for i in range(nu + 1)]).reshape(nb, nu + 1, 3); P = np.concatenate([pl, np.swapaxes(F_, 0, 1)], 0)
+        if closed: P[:, -1] = P[:, 0]
+        F.add(P, rockp(seed, wet), 'x', wrap=closed, dens=dens, **({} if closed else dict(out=(0, .3, 1)))); G = np.random.default_rng(seed); n = 0
+        for _ in range(bush * 6):
+            if n >= bush: break
+            i, j = G.integers(4, nu - 4), G.integers(4, nf - 8); a = F_[i, j]; m = np.cross(F_[i + 1, j] - F_[i - 1, j], F_[i, j + 1] - F_[i, j - 1]); m = abs(m[1]) / (np.linalg.norm(m) + 1e-6)
+            if m < .55: continue
+            r = G.uniform(.5, 1.25) * bz / .42; s.leaf(a + v3(0, r * .25, 0) + N[i] * .1, (r, r * .62, r), int(170 * r + 60), bz * .30, [['#5f7434', '#7a8e3e', '#47592a'], ['#8a7a36', '#b0913f', '#6d6a30']][n % 4 == 0], seed * 50 + n, gap=.30); n += 1
+    def at(c, u, d):
+        i = u * (len(c.q) - 1); a = int(min(i, len(c.q) - 2)); w = i - a; q = c.q[a] * (1 - w) + c.q[a + 1] * w; N = c.N[a]; e = c.edge[a]; p = (q - N * e) + (c.cen - q + N * e) * min(1, d / c.back) if c.closed else q - N * (min(d, 1.5) + e) + (unit(-N * math.exp(-d / 3) + np.asarray(c.into, float) * (1 - math.exp(-d / 3))) if c.into else -N) * max(0, d - 1.5); p = p.copy(); p[1] = c.tp[a] * (1 - w) + c.tp[a + 1] * w + c.rise * d + float(fbm(np.array([[p[0], 0, p[2]]], np.float32), .12, 4, c.seed + 30)[0]) * min(1, d / 4) * 1.6 - .25 * math.exp(-d * 2); return p
+TH = np.linspace(0, TAU, 49)
+def ring(cx, cz, rx, rz, n=3.4): return [(cx + rx * np.sign(math.cos(a)) * abs(math.cos(a)) ** (2 / n), cz - rz * np.sign(math.sin(a)) * abs(math.sin(a)) ** (2 / n)) for a in TH]
+MESA = Cliff(ring(0, Z + 1.6, 27, 11.0), B0 - 4.2, -16, 300, back=10, nu=420, nf=90, nb=8, rise=0, closed=True, dens=.17, bush=70, bz=.55)
+LEFT = Cliff([(-120, 2), (-84, -14), (-58, -21), (-39, -27.5), (-30, -29.4), (-24, -28.6), (-20, -27.0), (-17, -26.4), (-14.9, -28.6), (-14.2, -36), (-17.5, -46), (-27, -58), (-44, -66)], 6.4, -13, 310, nu=560, nf=96, wet=((-18.6, -26.6, 2.0), (-25.4, -29, 1.0)), dens=.26, bush=110, wild=9, tall=2.6, keep=27, into=(-.75, 0, -.66))
+RIGHT = Cliff([(44, -68), (27, -60), (18.2, -47), (15.0, -37), (15.4, -29.6), (17.6, -26.8), (20.6, -27.4), (25, -29.2), (31, -30.0), (40, -28), (59, -21), (86, -14), (122, 2)], 7.0, -13, 320, nu=560, nf=96, wet=((19.4, -27, 2.3), (26.6, -29.6, 1.1)), dens=.26, bush=110, wild=9, tall=2.6, keep=28, into=(.75, 0, -.66))
+FARL = Cliff([(-190, -40), (-130, -74), (-84, -96), (-52, -104), (-34, -118), (-22, -150)], 7.5, -16, 330, back=60, nu=300, nf=60, rise=.16, dens=.07, bush=30, bz=1.0, into=(-.5, 0, -.87)); FARR = Cliff([(24, -150), (36, -118), (54, -106), (88, -98), (132, -76), (192, -40)], 8.5, -16, 340, back=60, nu=300, nf=60, rise=.15, dens=.07, bush=30, bz=1.0, into=(.5, 0, -.87))
+# the stream bed between, and a stone or two in it
+for i, (x, y, z, r) in enumerate(((-8.6, -8.4, -41.5, (4.4, 5.6, 2.6)), (10.4, -9.2, -44, (3.6, 6.0, 2.4)), (3.2, -9, -52, (3.0, 4.6, 2.2)))): F.add(ball((x, y, z), r, 80, 50, (lambda i: lambda P, D: P - D * v3(1, .4, 1) * (carve(P.astype(np.float32) * 1.6 + i * 9, 350 + i)[..., None] * .42))(i)), rockp(350 + i), 'x', wrap=True, dens=.25)
 def treef(x, y, z, h, kind, seed):
     if kind:
         F.add(loft([(x, y, z), (x, y + h, z)], [(0, h * .035), (1, .01)], nu=6, nv=4), lambda c: plain(c, '#4a3b2c', .9), 'x', wrap=True, dens=.12)
         for j in range(7): t = .16 + j * .125; s.leaf((x, y + h * t, z), (h * .24 * (1.12 - t), h * .07, h * .24 * (1.12 - t)), int(420 if z > -40 else 260), h * .032, ['#3f6140', '#547a48', '#33553c'], seed * 11 + j, 'needle', gap=.2, up=.7)
     if False: [F.add(loft([(x, y + h * t, z), (x, y + h * (t + .40), z)], [(0, h * .19 * (1.15 - t)), (1, .02)], nu=10, nv=5), lambda c: M(c, shade(rgb('#3f5a3c'), .55 + 1.0 * (.5 + fbm(c.P, 2, 4, seed))), fbm(c.P, 5, 3, seed) * .06, .95), 'x', wrap=True, dens=.22) for t in (0, .20, .40, .60)]
     else: F.add(loft([(x, y, z), (x, y + h * .6, z)], [(0, h * .04), (1, h * .02)], nu=6, nv=4), lambda c: plain(c, '#4a3b2c', .9), 'x', wrap=True, dens=.12); s.leaf((x, y + h * .60, z), (h * .42, h * .40, h * .36), int(2600 if z > -40 else 1300), h * .034, [['#b99538', '#d0ab46', '#94792c'], ['#74873c', '#8ea548', '#5a7034'], ['#c07f3c', '#d29a4a', '#a3622f']][seed % 3], seed * 11, gap=.36); F.add(ball((x, y + h * .58, z), (h * .22, h * .22, h * .2), 14, 9, lambda P, D: P + D * (fbm(P.astype(np.float32), 1.6, 4, seed) * h * .14)[..., None]), lambda c: M(c, shade(rgb(['#a88a35', '#6f7d38', '#b5773a'][seed % 3]), .5 + 1.1 * (.5 + fbm(c.P, 2.4, 4, seed))), fbm(c.P, 5, 3, seed) * .10, .9), 'x', wrap=True, dens=.22)
-for i in range(64):
-    side = -1 if i % 2 else 1; near = i % 3 == 0; x = side * (q.uniform(17, 33) if near else q.uniform(11, 30)); z = q.uniform(-36, -28) if near else q.uniform(Z + 9, Z + 14); y = (8.6 - .05 * abs(abs(x) - 26) ** 1.6) if near else (B0 - .4 - .02 * max(0, abs(x) - 22) ** 1.7); treef(x, y - .6, z, q.uniform(2.4, 4.6) if not near else q.uniform(2.2, 4.0), i % 5 > 1, i)
-def hill(P, D): return P + v3(0, 1, 0) * (fbm(P.astype(np.float32), .02, 6, 15, ridged=True) * 26)[..., None]
-for x, y, z, r in ((-90, -14, -210, (90, 26, 30)), (95, -14, -220, (95, 28, 30)), (0, -20, -260, (150, 30, 30))): F.add(ball((x, y, z), r, 60, 20, hill), lambda c: (lambda k: (k.paint(rgb('#e4e6e2'), ss(16, 24, c.P[..., 1] + 6 * fbm(c.P, .08, 4, 150))), k)[1])(stone(c, '#6f8088', seed=151, scale=.05)), 'x', wrap=True, dens=.018)
+for C_, us, n, hh, sd in ((LEFT, (.44, .90), 46, (2.2, 4.4), 0), (RIGHT, (.10, .56), 46, (2.2, 4.4), 100), (LEFT, (.12, .44), 26, (3.0, 5.4), 200), (RIGHT, (.56, .88), 26, (3.4, 5.6), 300), (FARL, (.30, .98), 34, (5, 9), 400), (FARR, (.02, .70), 34, (5, 9), 500)):
+    for i in range(n):
+        u = us[0] + (us[1] - us[0]) * ((i + q.uniform(.1, .9)) / n); d = q.uniform(.9, 3.2) if i % 2 else q.uniform(3.5, 11); d *= 3 if hh[0] == 5 else 1; p = C_.at(u, d)
+        if C_.wk[int(u * (len(C_.q) - 1))] > .1: continue
+        treef(p[0], p[1] - .3, p[2], q.uniform(*hh), i % 5 > 1, sd + i)
+for i in range(18): side = -1 if i % 2 else 1; x = side * q.uniform(11, 25); treef(x, B0 - .4, q.uniform(Z + 9.6, Z + 12), q.uniform(2.2, 4.0), i % 5 > 2, 600 + i)
+def hill(sd): return lambda P, D: P * (.55 + .75 * (.5 + fbm(np.stack([D[..., 0] * 2.4 + sd, D[..., 2] * 2.4, D[..., 1] * .2], -1).astype(np.float32), 1, 7, 15 + sd, ridged=True)))[..., None]
+def snow(c): k = stone(c, '#41505a', seed=151, scale=.05); f = fbm(c.P, .05, 6, 152, ridged=True); k.tint((.6 + .7 * f).astype(np.float32), 1); k.paint(rgb('#eef0ec'), ss(.10, .32, (c.P[..., 1] - 50) / 45 + .55 * fbm(c.P, .06, 5, 150) + (c.N[..., 1] - .42) * 1.1)); k.paint(rgb('#4c5f47'), ss(16, 4, c.P[..., 1] + 9 * fbm(c.P, .06, 4, 153)) * .8); return k
+for i, (x, y, z, r) in enumerate(((-150, -30, -300, (150, 100, 70)), (-30, -34, -380, (170, 112, 70)), (120, -30, -320, (150, 106, 70)), (-330, -30, -240, (140, 90, 90)), (330, -30, -250, (150, 96, 90)))): F.add(ball((x, y, z), r, 190, 90, hill(i), top=0, bot=.62), snow, 'x', wrap=True, dens=.018)
 SUN = unit(v3(.62, .30, -.72)).astype(np.float32)
 def sky(d):
     y = np.clip(d[..., 1:2], 0, 1); m = np.arccos(np.clip(d @ SUN, 0, 1))[..., None]; low = np.array([.92, .80, .58], np.float32); mid = np.array([.42, .60, .66], np.float32); top = np.array([.085, .24, .40], np.float32); a, b = ss(0, .20, y), ss(.10, .62, y); out = (low * (1 - a) + mid * a) * (1 - b) + top * b; out += np.exp(-m * 3.2) * np.array([.55, .38, .18], np.float32); c = clouds(d, 2.0, 11, warp=1.3); c2 = clouds(d + np.array([.03, .02, 0], np.float32), 2.0, 11, warp=1.3); cov = ss(.50, .66, c)[..., None] * ss(.03, .14, y); li = np.clip(.5 + (c - c2)[..., None] * 7, 0, 1); cl = np.array([.50, .55, .60], np.float32) * (1 - li) + np.array([1.30, 1.12, .86], np.float32) * li; return (out * (1 - cov * .92) + cl * cov * .92).astype(np.float32)
 s.sky = sky; s.fog = (lambda d: (np.array([.62, .70, .68], np.float32) + np.exp(-np.arccos(np.clip(d @ SUN, 0, 1)) * 2.4)[..., None] * np.array([.35, .20, .02], np.float32)), 24, .0034)
-if __name__ == '__main__': s.build()
+for nm, C_, xs in (('L', LEFT, (-18.6, -25.4)), ('R', RIGHT, (19.4, 26.6))): print(nm, [(x, [round(float(v), 2) for v in (lambda i: (C_.q[i, 0], C_.tp[i], C_.q[i, 2] - C_.N[i, 2] * 1.5))(int(np.argmin(np.hypot(C_.q[:, 0] - x, (C_.q[:, 2] + 27) * .3))))]) for x in xs])
+if __name__ == "__main__": s.build(farsize=4096)

@@ -9,7 +9,7 @@ export class Camera {
   keyed(keys, t, o, side) {
     let i = 0; while (i < keys.length - 1 && t >= keys[i + 1][0]) i++; let a = keys[i], b = keys[i + 1]; if (b && b[1].cut) b = null; const s = b ? clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : 0; const k = s * s * (3 - 2 * s);
     const E = b ? mix3(a[1].eye, b[1].eye, k) : a[1].eye, T = b ? mix3(a[1].at, b[1].at, k) : a[1].at, f = b ? lerp(a[1].fov, b[1].fov, k) : a[1].fov;
-    return { eye: [o[0] + E[0] * side, E[1], o[1] + E[2]], at: [o[0] + T[0] * side, T[1], o[1] + T[2]], fov: f };
+    return { eye: [o[0] + E[0] * side, E[1], o[1] + E[2]], at: [o[0] + T[0] * side, T[1], o[1] + T[2]], fov: f, free: a[1].free };
   }
   // a shot may lean, but it never cuts the head off the one who acts
   headroom(shot, h) { const e = shot.eye; const v = shot.at.map((q, i) => q - e[i]), w = h.map((q, i) => q - e[i]); const p = Math.atan2(v[1], Math.hypot(v[0], v[2])), q = Math.atan2(w[1], Math.hypot(w[0], w[2])); const lim = shot.fov * 0.5 * 0.0174533 * 0.70; const over = clamp(q - p - lim, 0, 0.5); if (over > 0) shot.at[1] = e[1] + Math.tan(p + over) * Math.hypot(v[0], v[2]); return shot; }

@@ -76,12 +76,12 @@ export class App {
   finished(m) { m.net?.over(m); this.touch.show(false); this.hud.show(false); this.save.wins ??= {}; const w = m.sim.S.win; if ((m.o.mode === 'bots' || m.o.mode === 'online') && w === m.me) this.save.wins[m.o.ids[m.me]] = (this.save.wins[m.o.ids[m.me]] ?? 0) + 1; this.keep(); this.go('results', m); }
 
   // ---- arcade: seven on the road, then the King
-  arcadeNew(id) { const L = ROAD.filter((x) => x !== id && ALL[x]); const foes = L.sort(() => Math.random() - 0.5).slice(0, 7); foes.push(ALL.henry ? 'henry' : foes[0] ?? ORDER[1]); while (foes.length < 8) foes.unshift(L[(Math.random() * L.length) | 0]); const st = [...STAGE_ORDER].sort(() => Math.random() - 0.5); this.run = { id, foes, at: 0, st: foes.map((f, i) => (f === 'henry' && STAGES.falls ? 'falls' : st[i % st.length])) }; this.go('road', this.run); }
+  arcadeNew(id) { const L = ROAD.filter((x) => x !== id && ALL[x]); const foes = L.sort(() => Math.random() - 0.5).slice(0, 7); foes.push(ALL.henry ? 'henry' : foes[0] ?? ORDER[1]); while (foes.length < 8) foes.unshift(L[(Math.random() * L.length) | 0]); const st = STAGE_ORDER.filter((x) => x !== 'falls').sort(() => Math.random() - 0.5); /* the palace is kept for the King */ this.run = { id, foes, at: 0, st: foes.map((f, i) => (f === 'henry' && STAGES.falls ? 'falls' : st[i % st.length])) }; this.go('road', this.run); }
   arcadeFight() { const r = this.run; const lv = Math.min(3, [0, 0, 1, 1, 1, 2, 2, 2][r.at] + (this.save.hard ?? 0)); this.startFight({ mode: 'arcade', ids: [r.id, r.foes[r.at]], stage: r.st[r.at], lv }); }
   arcadeWon() { const r = this.run; r.at++; if (r.at >= r.foes.length) { this.save.done = { ...(this.save.done ?? {}), [r.id]: 1 }; this.keep(); this.ending(r.id); } else this.fade(async () => this.go('road', r)); }
   arcadeRetry() { this.rematch(); }
   async ending(id) { this.snd.music('hall'); const e = new Ending(this, id); await this.fade(async () => { this.close(); this.drop(); this.mode = 'wait'; await e.load(); this.tale = e; this.mode = 'scene'; this.go('ending', e); }); }
-  scene(dt) { this.tale?.frame(Math.min(4, dt)); this.view.render(); }
+  scene(dt) { if (!this.tale || this.tale.off) return; this.tale.frame(Math.min(4, dt)); if (this.mode === 'scene') this.view.render(); }
   // ---- a friend, by room code
   enter(role, code, back) { this.room?.leave(); this.room = new Room(this, role, code, back); this.go('room', this.room); }
   firstLesson() { const a = this.hallHero(); const b = a === 'shade' ? 'kalpe' : 'shade'; this.startFight({ mode: 'train', first: 1, ids: [a, b], stage: 'keep' }); }

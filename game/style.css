@@ -143,3 +143,5 @@ h1,h2,h3,.d{font-family:Parcombat,"Parcombat Text",serif;font-weight:400;margin:
 .sel .who1 .btn{position:fixed;top:calc(var(--st) + .7rem);right:calc(var(--sr) + 1.4rem);margin:0}
 
 @media (pointer:coarse){.keysl{top:27%;left:calc(var(--sl) + 1.2rem)}.keysl div:nth-child(n+4){display:none}.fd{left:calc(50% - 1rem);font-size:.74rem;gap:.8rem;padding:.2rem .6rem}}
+.slim .opt{grid-template-columns:auto 1fr;gap:.8rem}
+@media (max-height:520px){.slim{padding:.7rem 1rem!important}.slim .hint{margin:0 0 .2rem;font-size:.72rem}.slim .opt{padding:.28rem .3rem;font-size:.82rem;min-height:0}.slim .row{margin-top:.3rem}}
