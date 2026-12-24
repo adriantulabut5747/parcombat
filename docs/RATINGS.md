@@ -95,3 +95,13 @@ Looked at: eleven whole figures in the light of stages they had not been judged 
 | Rules under random buttons | 9 | – | 1.85 million steps with random input and bots: nothing stuck, nothing out of bounds | 9 |
 | Menus under random taps | 9 | – | 13 minutes of random taps, keys and turning the phone on six runs: no error, no dead end | 9 |
 | Everything else in the list | 9 each | – | – | 9 each; sound, music, real phones, live page, real room service: no score, see round 1 |
+
+## Round 9 (version 23, judged again from nothing: people on the ground, entrances, wins, big words)
+| What | Score before | Worst thing seen | What was done | Score after |
+|---|---|---|---|---|
+| Fall animations | 8 | on the back or the belly the head pointed away from us: a blank chin or a ball of hair | after the landing the head rolls to our side; every fallen fighter shows a face | 9 |
+| Entrances | 7 | from the second fight on the health bars stayed over the entrance; a loose blade of the other fighter stood in the picture; Calli, King Henry, William and Harry held their weapon in front of their own face | the bars come with the fight; each entrance shows one fighter; weapons are held beside the head | 9 |
+| Win poses and finisher close-ups | 8 | Calli's brush, King Henry's trident and Emman's hatchet crossed the face | held beside the head | 9 |
+| Big words | 7 | "Time" and "KO" lay over the winner's face in the close-up; gold letters were weak against the golden palace | the word leaves when the picture cuts to a face; a soft dark band behind every word | 9 |
+| Finishers on the pond bank | 9 | – | all eleven looked at, 77 pictures | 9 |
+| Everything else in the list | 9 each | – | – | 9 each; sound, music, real phones, live page, real room service: no score, see round 1 |

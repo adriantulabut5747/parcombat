@@ -5,7 +5,8 @@ const SIDE = (s, F, pips) => `<div class="side ${s}"><div class="bar"><div class
 export class Hud {
   constructor(root, o) { this.root = root; this.o = o; }
   build(chars, rounds, o = {}) {
-    this.ch = chars; const r = this.root; r.className = ''; r.innerHTML = SIDE('l', chars[0], rounds) + SIDE('r', chars[1], rounds) + `<div class="clock"></div><div class="ann"></div><div class="sub"></div><div class="net"></div>${o.pause ? `<div class="pz">${icon('pause')}</div>` : ''}`;
+    this.ch = chars; this.clean = true; const r = this.root; r.className = 'clean'; // bars come in when the fight does
+    r.innerHTML = SIDE('l', chars[0], rounds) + SIDE('r', chars[1], rounds) + `<div class="clock"></div><div class="ann"></div><div class="sub"></div><div class="net"></div>${o.pause ? `<div class="pz">${icon('pause')}</div>` : ''}`;
     const q = (s, k) => r.querySelector(`.side.${s} ${k}`); this.s = ['l', 'r'].map((s, i) => ({ hp: q(s, '.hp'), lag: q(s, '.lag'), bar: q(s, '.bar'), hit: q(s, '.hit'), port: q(s, '.port'), pips: [...r.querySelectorAll(`.side.${s} .pips i`)], cd: q(s, '.cd'), fr: q(s, '.fr'), tag: q(s, '.nm small'), combo: r.querySelector('.combo.' + s), word: r.querySelector('.word.' + s), v: 1, l: 1, w: 0, hold: 0, cdv: -1, n: 0, off: 0, max: chars[i].hp, fury: 0, fin: 0 }));
     this.clock = r.querySelector('.clock'); this.ann_ = r.querySelector('.ann'); this.sub_ = r.querySelector('.sub'); this.net_ = r.querySelector('.net'); this.pz = r.querySelector('.pz'); if (this.pz) this.pz.onclick = o.pause; this.t = -1; this.show(true);
   }
@@ -27,7 +28,8 @@ export class Hud {
     const t = sim.env.train ? -2 : Math.ceil(S.time / 60); if (t !== this.t) { this.t = t; this.clock.textContent = t === -2 ? '–' : t; this.clock.classList.toggle('hot', t >= 0 && t <= 10); }
   }
   word(i, t, hue) { const e = this.s[i].word; e.textContent = t; e.style.color = hue ?? ''; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
-  say(t, small = '', d = 1.3, slam = false) { const e = this.ann_; e.innerHTML = `<span>${t}</span>${small ? `<small>${small}</small>` : ''}`; e.style.setProperty('--d', d + 's'); e.className = 'ann'; void e.offsetWidth; e.className = 'ann ' + (slam ? 'slam' : 'go'); }
+  say(t, small = '', d = 1.3, slam = false) { const e = this.ann_; e.innerHTML = `<span>${t}</span>${small ? `<small>${small}</small>` : ''}`; e.style.setProperty('--d', d + 's'); e.className = 'ann'; void e.offsetWidth; e.className = `ann ${slam ? 'slam' : 'go'}${this.close ? ' low' : ''}`; }
+  near(on) { if (on === this.close) return; this.close = on; this.ann_.classList.add('gone'); } // the picture cuts to a face or away from it: the big word makes room
   quiet() { this.ann_.className = 'ann'; this.sub_.classList.remove('on'); }
   sub(who, t) { if (!t) { this.sub_.classList.remove('on'); return; } this.sub_.innerHTML = `<b>${who}</b>${t}`; this.sub_.classList.add('on'); }
   net(t, bad) { this.net_.textContent = t; this.net_.classList.toggle('bad', !!bad); }
