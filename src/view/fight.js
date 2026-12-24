@@ -25,7 +25,7 @@ export class FightView {
   // compile everything once so the first blow does not stutter
   warm() { const s = this.g.scene; for (const t of this.trails) t.mesh.visible = true; this.fx.g.instanceCount = 1; try { this.g.r.compile(s, this.g.cam); } catch { /* draws anyway */ } }
   dispose() { if (!this.stage) return; const S = this.g.scene; S.remove(this.stage.root, this.fx.mesh); for (const v of this.V) { S.remove(v.mesh); v.dispose(); } for (const t of this.trails) { S.remove(t.mesh); t.clear(); } for (const r of this.ropes) S.remove(r.mesh); this.props.dispose(); this.stage.dispose(); this.stage = null; this.fx.p.length = 0; this.ready = false; }
-  attach(sim) { this.sim = sim; for (const a of this.A) a.reset(); this.cam.reset(); this.fx.p.length = 0; for (const t of this.trails) t.clear(); this.dim = 0; this.bars = 0; this.shot = null; this.hits = 0; }
+  attach(sim) { this.sim = sim; this.low = 0; for (const a of this.A) a.reset(); this.cam.reset(); this.fx.p.length = 0; for (const t of this.trails) t.clear(); this.dim = 0; this.bars = 0; this.shot = null; this.hits = 0; }
 
   // ends of the blade (or limb) in the world
   seg(i, at, p) {
@@ -58,15 +58,15 @@ export class FightView {
   step(x, z, k, i) { const st = this.stage.def; this.sound('step', { x, v: k * 0.5 * (this.chars[i].style.weight ?? 1), k: st.step }); if (st.wet) this.fx.splash(x, z + 0.05, 0.25 * k); else if (k > 0.8) this.fx.dust(x, z, 0, 0.4, st.dust); }
 
   camera(dt, S) {
-    const [a, b] = S.p; let shot = null; const F = this.g.post.final.uniforms; let bars = 0, dim = 0, tight = 1; const asp = this.g.aspect || 2;
+    const [a, b] = S.p; let shot = null; const F = this.g.post.final.uniforms; let bars = 0, dim = 0, tight = S.ph === PH.READY ? 1.08 : 1; const asp = this.g.aspect || 2;
     const face = (i, id, d, h, ty, yaw, fov = 26) => { const f = S.p[i]; const sd = f.side; return { id, eye: [f.x + sd * Math.cos(yaw) * d, h, f.z + Math.sin(yaw) * d], at: [f.x + sd * 0.05, ty, f.z], fov }; };
-    if (S.ph === PH.INTRO) { const n = sim_len(this.sim) / 2; const i = S.pt < n ? 0 : 1; const t = (S.pt - i * n) / n; const e = 1 - (1 - t) * (1 - t); bars = 0.09; const h = this.chars[i].hgt ?? 1; shot = t < 0.42 ? { ...face(i, 'i' + i, 2.6 - e * 0.5, 0.45 + e * 0.35, 0.72 + e * 0.12, 0.95 - e * 0.25, 30) } : { ...face(i, 'j' + i, 2.35 - e * 0.35, 1.05 * h + 0.1, 1.08 * h, 0.55 + e * 0.35, 27) }; }
+    if (S.ph === PH.INTRO) { const n = sim_len(this.sim) / 2; const i = S.pt < n ? 0 : 1; const t = (S.pt - i * n) / n; const e = 1 - (1 - t) * (1 - t); bars = 0.09; const h = this.chars[i].hgt ?? 1; shot = t < 0.42 ? { ...face(i, 'i' + i, 3.5 - e * 0.45, 0.42 + e * 0.35, 0.80 * h + e * 0.06, 0.95 - e * 0.25, 30) } : { ...face(i, 'j' + i, 3.35 - e * 0.45, 1.0 * h + 0.1, 1.06 * h, 0.55 + e * 0.35, 27) }; }
     else if (S.p.some((f) => f.act === A.CINE)) { const i = a.act === A.CINE ? 0 : 1; const f = S.p[i]; const m = this.chars[i].moves[f.mv]; bars = 0.10; dim = 0.62; if (m.cine.cam) shot = { id: 'c' + i, ...this.cam.keyed(m.cine.cam, f.t, [f.e0, f.e1], f.side) }; }
     else if (S.p.some((f) => f.act === A.THROW)) { tight = 0.80; }
     else if (S.ph === PH.KO || S.ph === PH.OVER || S.ph === PH.MATCH) { const w = S.p.findIndex((f) => f.act === A.WIN); if (w >= 0) { const f = S.p[w]; const t = clamp(f.t / 170, 0, 1); const e = 1 - (1 - t) ** 3; const h = this.chars[w].hgt ?? 1; shot = face(w, 'w', 3.5 - e * 1.15, 0.72 + e * 0.35, 0.86 * h + e * 0.14, 1.15 - e * 0.35, 28); bars = S.p[w].wins >= this.sim.env.rounds ? 0.07 : 0.0; } else if (S.slowN > 1 || S.pt < 26) tight = 0.72; else tight = 0.9; }
     else if (a.act === A.IDLE && a.fin && a.t < 5) tight = 1;
-    this.bars += (bars - this.bars) * Math.min(1, 0.12 * dt); this.dim += (dim - this.dim) * Math.min(1, 0.10 * dt); this.stage.shared.uDim.value = 1 - this.dim; F.bars.value = this.bars > 0.002 ? this.bars : 0; F.hit.value = Math.max(0, F.hit.value - 0.10 * dt); F.flash.value = Math.max(0, F.flash.value - 0.05 * dt); F.dark.value = this.black; F.time.value = this.t / 60;
-    this.tight = lerp(this.tight ?? 1, tight, Math.min(1, 0.10 * dt)); this.cam.update(dt, a, b, { aspect: asp, shot, tight: this.tight, half: this.sim.half }); this.cam.apply(this.g.cam, asp); this.L.uEye.value.copy(this.g.cam.position);
+    this.bars += (bars - this.bars) * Math.min(1, 0.12 * dt); this.dim += (dim - this.dim) * Math.min(1, 0.10 * dt); this.stage.shared.uDim.value = 1 - this.dim; F.bars.value = this.bars > 0.002 ? this.bars : 0; F.hit.value = Math.max(0, F.hit.value - 0.10 * dt); F.flash.value = Math.max(0, F.flash.value - 0.05 * dt) * (this.calm ? 0.8 : 1); F.dark.value = this.black; F.time.value = this.t / 60;
+    this.tight = lerp(this.tight ?? 1, tight * (this.low ? 1.1 : 1) * (this.thumbs ? 1.06 : 1), Math.min(1, 0.10 * dt)); this.cam.update(dt, a, b, { aspect: asp, shot, tight: this.tight, half: this.sim.half, lift: S.ph === PH.READY || (S.ph === PH.FIGHT && S.pt < 30) ? 0.10 : this.low ? 0.20 : 0 }); this.cam.apply(this.g.cam, asp); this.L.uEye.value.copy(this.g.cam.position);
   }
   project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.g.cam); return [v.x * 0.5 + 0.5, v.y * 0.5 + 0.5]; }
 

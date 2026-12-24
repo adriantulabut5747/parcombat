@@ -49,16 +49,16 @@ for i, x in enumerate((-7.0, -2.35, 2.35, 7.0)): banner(x, seed=i + 1)
 # ---------- the ends: walls with a skirt of glazed tiles that shatter
 for sg in (-1, 1):
     X = sg * 6.55; q = 'X' if sg < 0 else 'x'; lo, hi = (X - .9, X) if sg < 0 else (X, X + .9)
-    slab(s, (lo, 0, -3.35), (hi, 2.5, -.95), wall, q + 'Z', dens=.8); slab(s, (lo, 0, -.95), (hi, .55, 1.6), wall, q + 'Z', dens=.8); slab(s, (lo - .03, .55, -.95), (hi + .03, .66, 1.64), cope, 'XxZY', dens=.7)
-    slab(s, (lo - .06, 2.5, -3.35), (hi + .06, 2.64, -.88), cope, 'XxZY', dens=.7)
-    for i, (z0, y0, y1) in enumerate(((-2.95, .95, 2.15), (-1.95, .95, 2.15))):      # panels of old blue glaze
+    slab(s, (lo, 0, -3.35), (hi, 2.5, .95), wall, q + 'Z', dens=.9); slab(s, (lo, 0, .95), (hi, .55, 2.3), wall, q + 'Z', dens=.8); slab(s, (lo - .03, .55, .95), (hi + .03, .66, 2.34), cope, 'XxZY', dens=.7)
+    slab(s, (lo - .06, 2.5, -3.35), (hi + .06, 2.64, 1.02), cope, 'XxZY', dens=.7)
+    for i, (z0, y0, y1) in enumerate(((-2.95, .95, 2.15), (-1.72, .95, 2.15), (-.49, .95, 2.15))):      # panels of old blue glaze
         def tp(c): k = tiles(c, '#24506b', .13, .15, 51, .22, .15, .35); f = np.minimum(np.minimum(c.x, c.w - c.x), np.minimum(c.y, c.h - c.y)); k.over(iron(c, '#3a3a3e', .5, .5, 52), ss(.035, .03, f), .01); return k
         x = X + (.012 if sg < 0 else -.012); P = face((x, y1, z0 + .78) if sg < 0 else (x, y1, z0), (0, 0, -.78) if sg < 0 else (0, 0, .78), (0, y0 - y1, 0), 2, 2); s.add(P, tp, 'tile' + ('L' if sg < 0 else 'R') + str(i), out=(-sg, 0, 0), dens=1.1)
     # little roof
     for (a, b_, n) in (((X + sg * .05 - sg * .45, 2.62), (X + sg * .55, 3.10), -1), ):
-        P = np.array([[(b_[0], b_[1], z) for z in np.linspace(-3.5, -.7, 5)], [(a[0], a[1], z) for z in np.linspace(-3.5, -.7, 5)]], float); s.add(P, lambda c: tiles(c, '#2e3b4d', .17, .20, 53, .35, .1, .3, .25), out=(-sg, 1, 0), dens=.9)
-        s.add(np.array([[(b_[0], b_[1], -.70), (b_[0], b_[1], -.70)], [(b_[0], 2.6, -.70), (a[0], 2.62, -.70)]], float), wall, out=(0, 0, 1), dens=.6)
-    lamp(X - sg * .22, -.72, 1.95, .95, False); s.add(loft([(X, 2.45, -.72), (X - sg * .12, 2.52, -.72), (X - sg * .22, 2.44, -.72)], .016, nu=6, nv=8), lambda c: iron(c, '#2f3238', .6, .5, 33), wrap=True, dens=.7)
+        P = np.array([[(b_[0], b_[1], z) for z in np.linspace(-3.5, 1.2, 7)], [(a[0], a[1], z) for z in np.linspace(-3.5, 1.2, 7)]], float); s.add(P, lambda c: tiles(c, '#2e3b4d', .17, .20, 53, .35, .1, .3, .25), out=(-sg, 1, 0), dens=.9)
+        s.add(np.array([[(b_[0], b_[1], 1.20), (b_[0], b_[1], 1.20)], [(b_[0], 2.6, 1.20), (a[0], 2.62, 1.20)]], float), wall, out=(0, 0, 1), dens=.6)
+    lamp(X - sg * .22, .55, 1.95, .95, False); s.add(loft([(X, 2.45, .55), (X - sg * .12, 2.52, .55), (X - sg * .22, 2.44, .55)], .016, nu=6, nv=8), lambda c: iron(c, '#2f3238', .6, .5, 33), wrap=True, dens=.7)
     # chain and winch by the wall, a stack of shields
     for j in range(3): f = Place((X - sg * (.20 + .10 * j), .36, -3.02 + .13 * j), axes(x=unit(v3(-sg * .9, .30, .5)), y=(0, 1, 0))); s.add(f(ball((0, 0, 0), (.07, .36, .30), 18, 10)), (lambda j: lambda c: rivet(band(planks(c, ['#5b2a22', '#2a3b4a', '#4a4030'][j], .09, 60 + j, nails=False), c, c.h * .05, .02, iron(c, seed=61)), c, [c.w * .5], [c.h * .5], .05, o=iron(c, seed=62), lift=.02))(j), wrap=True, dens=.7)
 # a stone hound on each side of the parapet, spitting rain

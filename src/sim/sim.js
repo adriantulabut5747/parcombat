@@ -9,7 +9,7 @@ export const HK = { H1: 0, H2: 1, G1: 2, G2: 3, L1: 4, L2: 5, CR: 6, LA: 7, KB: 
 export const PH = { INTRO: 0, READY: 1, FIGHT: 2, KO: 3, OVER: 4, MATCH: 5, BREAK: 6 };
 export const GET = { RISE: 0, ROLLU: 1, ROLLD: 2, KICKM: 3, KICKL: 4, TECH: 5 };
 
-const BUF = 8; const MIND = 0.74; const GRAV = 0.0084; const { abs, sqrt, min, max, floor } = Math;
+const BUF = 8; const MIND = 0.88; const GRAV = 0.0084; const { abs, sqrt, min, max, floor } = Math;
 export const SCALE = [1, 1, 0.72, 0.6, 0.5, 0.44, 0.38, 0.33, 0.28, 0.24, 0.2, 0.18, 0.16];
 export const JUGMAX = 8;
 export const FURY_AT = 0.25;
@@ -74,7 +74,7 @@ export class Sim {
     // who is free turns to the other first, so both see the same picture
     for (const f of s.p) { const o = this.opp(f); if (this.canTurn(f)) this.face(f, o, 1); }
     this.act(a, b); this.act(b, a);
-    this.move(a, b); this.move(b, a); this.collide(a, b);
+    this.move(a, b); this.move(b, a); this.unwind(a, b); this.collide(a, b);
     const ha = this.scan(a, b), hb = this.scan(b, a);
     if (ha) this.land(a, b, ha); if (hb) this.land(b, a, hb);
     entStep(this);
@@ -326,6 +326,13 @@ export class Sim {
     const s = this.S; s.gate = 1; s.part = 1; s.ph = PH.BREAK; s.pt = 0; this.hurt(f, o, 10, 1); for (const e of s.e) { for (const k in e) e[k] = 0; }
     this.emit('gate', { who: this.ix(f), dir, x: f.x, z: f.z }); s.freeze = 8;
     f.x = dir * 0.6; f.z = 0; f.act = A.AIR; f.t = 0; f.y = 3.2; f.vy = 0; f.vx = dir * 0.004; f.vz = 0; f.jug = JUGMAX; f.hk = HK.KB; o.x = f.x - dir * 1.7; o.z = 0; this.set(o, A.IDLE); o.y = 0; o.side = dir; o.fx = dir; o.fz = 0; f.side = -dir; f.fx = -dir; f.fz = 0;
+  }
+
+  // the pair turns slowly back to a clean side view; everything about them turns together, so nothing between them changes
+  unwind(a, b) {
+    const no = (f) => f.act === A.THROW || f.act === A.THROWN || f.act === A.CINE || f.act === A.VICTIM || f.hid > 0; if (no(a) || no(b)) return; const dx = b.x - a.x, dz = b.z - a.z; const ax = abs(dx), az = abs(dz); if (az < 0.02 || ax + az < 0.3) return;
+    const w = az > 1.05 * ax ? 0.055 : az > 0.10 * ax ? 0.009 : 0.004 * az / (0.10 * ax + 1e-6); const s = (dx < 0 ? -w : w) * (dz < 0 ? -1 : 1); const c = sqrt(1 - s * s); const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+    const rot = (o, i, j) => { const x = o[i], z = o[j]; o[i] = x * c + z * s; o[j] = z * c - x * s; }; for (const f of [a, b]) { f.x -= mx; f.z -= mz; rot(f, 'x', 'z'); f.x += mx; f.z += mz; rot(f, 'fx', 'fz'); rot(f, 'vx', 'vz'); rot(f, 'pvx', 'pvz'); }
   }
 
   collide(a, b) {

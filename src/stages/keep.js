@@ -23,7 +23,7 @@ export default {
     if (F && Math.random() < 0.5 * dt) F.fx.add({ c: C.RING, x: (Math.random() - 0.5) * 9, y: 0.012, z: -2.4 + Math.random() * 4, s: 0.02, gs: 0.006, col: [0.36, 0.44, 0.58], a: 0.30, l: 14, glow: 1, m: 2 });
   },
   event(s, e, F) {
-    if (e.k === 'splat' && !e.ent && Math.abs(e.x) > 5) { const n = (e.dir < 0 ? 'L' : 'R'); s.broke ??= {}; const i = s.broke[n] ?? 0; const m = s.parts['tile' + n + i]; F.fx.chips(e.x + e.dir * 0.2, 1.3, e.z - 0.6, -e.dir, 34, [0.16, 0.36, 0.50], 0.05, 0.07); F.sound('tiles', { v: 1 }); if (m) { m.visible = false; s.broke[n] = i + 1; } }
+    if (e.k === 'splat' && !e.ent && Math.abs(e.x) > 5) { const n = (e.dir < 0 ? 'L' : 'R'); s.broke ??= {}; const i = s.broke[n] ?? 0; const m = s.parts['tile' + n + (2 - i)]; F.fx.chips(e.x + e.dir * 0.3, 1.5, -0.1 - i * 1.2, -e.dir, 34, [0.16, 0.36, 0.50], 0.05, 0.07); F.sound('tiles', { v: 1 }); if (m) { m.visible = false; s.broke[n] = i + 1; } }
     if (e.k === 'round') { if (e.n === 1) { s.broke = {}; for (const k in s.parts) s.parts[k].visible = true; } }
     if (e.k === 'ko') { s.next = 0; }
   },

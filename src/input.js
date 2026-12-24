@@ -28,7 +28,7 @@ export class Input {
 // ---------------------------------------------------------------- glass
 // Every finger is matched to the nearest button under it, may slide from one to the next, and counts from the first touch.
 export const LAYOUT = { // centre from the left or right lower corner, and size, in hundredths of the screen's height
-  pad: { side: 0, x: 33, y: 31, r: 27 }, fast: { side: 1, x: 47, y: 19, r: 11.5 }, heavy: { side: 1, x: 22, y: 27, r: 11.5 }, low: { side: 1, x: 71, y: 13.5, r: 9 }, grab: { side: 1, x: 47, y: 44, r: 9 }, skill: { side: 1, x: 24, y: 53, r: 9.5 }, finisher: { side: 1, x: 70, y: 38, r: 9.5 } };
+  pad: { side: 0, x: 28, y: 29, r: 23.5 }, fast: { side: 1, x: 47, y: 19, r: 11.5 }, heavy: { side: 1, x: 22, y: 27, r: 11.5 }, low: { side: 1, x: 71, y: 13.5, r: 9 }, grab: { side: 1, x: 47, y: 44, r: 9 }, skill: { side: 1, x: 24, y: 53, r: 9.5 }, finisher: { side: 1, x: 70, y: 38, r: 9.5 } };
 export class Touch {
   constructor(input, root, icon, saved) {
     this.input = input; this.root = root; this.L = JSON.parse(JSON.stringify(LAYOUT)); this.scale = 1; this.alpha = 0.85; if (saved) this.restore(saved); this.f = new Map(); this.el = {}; this.vib = true; const mk = (k, c, h) => { const d = document.createElement('div'); d.className = 'tb ' + c; d.innerHTML = h; root.append(d); this.el[k] = d; return d; };

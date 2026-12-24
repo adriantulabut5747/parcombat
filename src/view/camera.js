@@ -3,7 +3,7 @@ import { clamp, lerp } from '../anim/rig.js';
 const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 export class Camera {
   constructor() { this.eye = [0, 1.3, 6]; this.at = [0, 1, 0]; this.fov = 30; this.ang = 0; this.t = 0; this.mx = 0; this.mz = 0; this.d = 5; this.y = 0; this.push = 0; this.pv = 0; this.sh = 0; this.sx = 0; this.sy = 0; this.shT = 0; this.cut = true; this.roll = 0; this.rv = 0; this.shot = null; this.bias = 0; this.side = 1; }
-  kick(pow, dir = 1) { this.pv += 0.012 * pow; this.sh = Math.max(this.sh, 0.012 * pow); this.shDir = dir; this.rv += dir * 0.0016 * pow; }
+  kick(pow, dir = 1) { pow *= this.calm ?? 1; this.pv += 0.012 * pow; this.sh = Math.max(this.sh, 0.012 * pow); this.shDir = dir; this.rv += dir * 0.0016 * pow; }
   reset() { this.cut = true; this.shot = null; this.push = this.pv = this.sh = 0; }
   // a list of keys: [t, {eye, at, fov, cut}] along the line from `o` (x) facing `side`
   keyed(keys, t, o, side) {
@@ -13,16 +13,16 @@ export class Camera {
   }
   update(dt, a, b, o) { // o: {aspect, shot, tight, half, low}
     this.t += dt / 60; const t = this.t; const L = a.x <= b.x ? a : b, R = L === a ? b : a; let dx = R.x - L.x, dz = R.z - L.z; const sep = Math.hypot(dx, dz);
-    const want = Math.atan2(dz, Math.max(dx, 0.6)) * 0.85; const sm = (k) => 1 - Math.pow(1 - k, dt); const cut = this.cut;
-    this.ang = cut ? want : lerp(this.ang, want, sm(0.07)); const air = Math.max(a.y, b.y);
+    const want = Math.atan2(dz, Math.max(dx, 0.3)) * 0.84; const sm = (k) => 1 - Math.pow(1 - k, dt); const cut = this.cut;
+    this.ang = cut ? want : lerp(this.ang, want, sm(0.12)); const air = Math.max(a.y, b.y);
     const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2; const asp = o.aspect; const wide = clamp(1.95 / asp, 0.92, 2.2);
-    const dd = (clamp(3.75 + Math.max(0, sep - 1.3) * 1.02, 3.75, 9) + air * 0.55) * (asp < 1.95 ? wide : 0.96) * (o.tight ?? 1);
+    const dd = (clamp(3.9 + Math.max(0, sep - 1.3) * 1.02, 3.9, 9) + air * 0.55) * (asp < 1.95 ? wide : 0.96) * (o.tight ?? 1);
     if (cut) { this.mx = mx; this.mz = mz; this.d = dd; this.y = air; } else { this.mx = lerp(this.mx, mx, sm(0.11)); this.mz = lerp(this.mz, mz, sm(0.08)); this.d = lerp(this.d, dd, sm(dd > this.d ? 0.10 : 0.045)); this.y = lerp(this.y, air, sm(0.10)); }
     // springs: lean in on a blow
     const n = 2; for (let i = 0; i < n; i++) { const h = dt / n; this.pv += (-this.push * 0.05 - this.pv * 0.22) * h; this.push += this.pv * h; this.rv += (-this.roll * 0.06 - this.rv * 0.2) * h; this.roll += this.rv * h; } this.sh *= Math.pow(0.86, dt);
     const lim = (o.half ?? 6) - 0.55 * this.d * 0.32; const cx = clamp(this.mx, -Math.max(0.5, lim), Math.max(0.5, lim));
     const br = Math.sin(t * 0.9) * 0.022 + Math.sin(t * 0.37) * 0.03; const d = this.d * (1 - this.push) ; const an = this.ang + Math.sin(t * 0.31) * 0.012; const s = Math.sin(an), c = Math.cos(an);
-    let eye = [cx - s * d + br, 1.18 + (this.d - 3.7) * 0.10 + this.y * 0.45 + Math.sin(t * 0.7) * 0.012, this.mz + c * d]; let at = [cx, 0.99 + (this.d - 3.7) * 0.035 + this.y * 0.5, this.mz]; let fov = 30;
+    let eye = [cx - s * d + br, 1.18 + (this.d - 3.7) * 0.10 + this.y * 0.45 + Math.sin(t * 0.7) * 0.012, this.mz + c * d]; this.lift = lerp(this.lift ?? 0, o.lift ?? 0, sm(0.06)); let at = [cx, 0.95 + (this.d - 3.7) * 0.035 + this.y * 0.5 + this.lift, this.mz]; let fov = 30;
     if (o.shot) { if (this.shotOn !== o.shot.id) { this.shotOn = o.shot.id; } eye = o.shot.eye; at = o.shot.at; fov = o.shot.fov * (asp < 1.6 ? 1.6 / asp : 1); this.blendOut = 1; } else if (this.blendOut > 0) { this.blendOut = 0; this.cut = true; }
     const k = this.sh; const sx = (Math.sin(t * 91) + Math.sin(t * 57 + 1)) * 0.5 * k, sy = (Math.sin(t * 83 + 2) + Math.sin(t * 47)) * 0.5 * k * 1.3;
     this.eye = [eye[0] + sx, eye[1] + sy, eye[2]]; this.at = [at[0] + sx * 0.8, at[1] + sy * 0.8, at[2]]; this.fov = fov; if (!o.shot) this.cut = false;
