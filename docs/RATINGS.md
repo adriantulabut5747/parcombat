@@ -73,3 +73,15 @@ Looked at: eleven whole figures in the light of stages they had not been judged 
 | Joins between bodies | 8.5 | runners ended up inside the other's trunk in 1 to 1.4 % of attack frames | the runner is held back by what he would sink in | 9 (0.2 to 0.7 %) |
 | Planted feet | 8.5 | Ken, Bourbon and Shade dragged a foot 11 to 28 cm when getting up from a diving move | the legs swing through the air, then stand | 9 |
 | Skills, lowest picture qualities | 9 | – | all eleven skills and both weak-phone qualities looked at | 9 |
+
+## Round 7 (versions 20 and 21, judged again from nothing: walls, weapons, whole fights picture by picture on a phone)
+| What | Score before | Worst thing seen | What was done | Score after |
+|---|---|---|---|---|
+| Rules | 6 | who was struck out of a hop by a skill, or let go by King Henry's wave before the edge, went on fighting up to 60 cm above the ground (about one fight in two or three) | whatever stops a hop, nobody stays up; the wave drops its victim when it breaks | 9 (none left in 200 fights) |
+| Falls | 7 | after a crumple or a wall hit the body flipped from face down to its back, the other way round, in three frames | they stay on the face and get up from there; the sag off the wall takes eleven frames | 9 |
+| Stage edges | 7 | bodies thrown at a wall lay with the head up to 49 cm in it; on the pond bank a boulder swallowed a foot | the wall stops head, trunk, hands and feet, a throw beside it moves both; weapons lean along it; the bank is a little narrower | 9 (9 frames of at most 11 cm in 105,000) |
+| Weapons on the ground | 7 | tridents and brushes up to a metre in the ground beside a lying owner | both ends stay on the floor | 9 |
+| Water at the Five Eaves | 7 | the moon's reflection was one broad flat patch and read as a grey wall behind the railing | single glints on dark water, both wave sizes moving | 9 |
+| Interface on phones | 8.5 | pad and buttons hid a fighter behind them | what stands in front of a fighter turns to glass | 9 |
+| Effects | 8.5 | dust puffs ended in a hard line at the floor | smoke thins out towards the ground | 9 |
+| Everything else in the list | 9 each | – | – | 9 each; sound, music, real phones, live page, real room service: no score, see round 1 |

@@ -3,7 +3,7 @@ import { C } from '../view/fx.js';
 import { halos, mist, rays, motes, tip, lerp, mix3, flick } from './live.js';
 const LAN = [1.0, 0.62, 0.30]; const SUN = [-0.287, 0.057, -0.956];
 export default {
-  name: 'The Gorge Rig', place: 'Timber and rope, first light', half: 6.0, depth: 1.45, wet: 0.16, rain: 0, floor: 'wood', step: 'wood', music: 'gorge', amb: 'wind', wall: 'wood', dust: [0.60, 0.50, 0.42], chip: [0.56, 0.42, 0.28],
+  name: 'The Gorge Rig', place: 'Timber and rope, first light', half: 6.0, low: 1.2, depth: 1.45, wet: 0.16, rain: 0, floor: 'wood', step: 'wood', music: 'gorge', amb: 'wind', wall: 'wood', dust: [0.60, 0.50, 0.42], chip: [0.56, 0.42, 0.28],
   light: { uKeyDir: [0.40, 0.66, 0.63], uKeyCol: [2.05, 1.95, 1.95], uSky: [0.34, 0.33, 0.36], uGround: [0.24, 0.17, 0.13], uSide: [0.16, 0.08, 0.04], uRimDir: [-0.62, 0.34, -0.70], uRimCol: [4.0, 2.25, 1.15], uRim2Dir: [0.66, 0.36, -0.66], uRim2Col: [1.5, 1.45, 1.6], uFogCol: [0.42, 0.40, 0.38], uFog: [9, 0.012, 0.6, 0.12], uExpo: 1.0, uEnvK: 1.0, uFlashCol: [1.6, 1.4, 1.2], uFlashDir: [0, 0.8, -0.4] },
   grade: { lift: [0.010, 0.005, 0.004], gain: [1.03, 0.99, 0.96], bloom: 0.9, sat: 1.04, con: 0.24 },
   setup(s) {

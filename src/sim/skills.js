@@ -76,6 +76,7 @@ export function entStep(sim) {
         const dir = e.vx > 0 ? 1 : -1; if (e.on === 1) { e.x += e.vx; const edge = abs(e.x) > half - 0.35 && e.x * dir > 0; const near = e.a ? 0 : abs(e.x - o.x) < 0.5 && abs(e.z - o.z) < 1.0 && hitOK(o);
           if (near) { const g = o.act === A.AIR ? 0 : sim.guard(o, 1); if (g) { e.a = 2; sim.set(o, g === 2 ? A.CBLOCK : A.BLOCK, 26); o.pvx = dir * 0.16; sim.emit('block', { who: me, d: 1 - me, x: o.x, y: 1, z: o.z, pow: 3, lv: 1, m: -1 }); } else { e.a = 1; sim.emit('wave', { who: me, d: 1 - me, x: o.x, z: o.z }); if (!strike(sim, e, o, f, 16, -1, 0, dir, 0)) { sim.set(o, A.CAUGHT, 200); o.hk = HK.KB; } else e.a = 2; } }
           if (e.a === 1) { if (o.act === A.CAUGHT) { { const w = e.x + dir * 0.1 - o.x; o.x += w > 0.17 ? 0.17 : w < -0.17 ? -0.17 : w; } o.t = min(o.t, 150); o.y = min(0.5, o.y + 0.04); if (edge) { sim.set(o, A.AIR); o.vx = dir * 0.1; o.vy = 0.04; o.hpow = 2; o.hk = HK.KB; o.jug = max(o.jug, 3); } } else e.a = 2; }
+          if (!edge && e.t > 95 && e.a === 1 && o.act === A.CAUGHT) { sim.set(o, A.AIR); o.vx = dir * 0.05; o.vy = 0.03; o.vz = 0; o.hpow = 2; o.hk = HK.KB; o.jug = max(o.jug, 3); } // it breaks before the edge: down he comes
           if (edge || e.t > 95) { e.on = 2; e.t = 0; } } else if (e.t > 50) e.k = 0; break; }
     }
   }

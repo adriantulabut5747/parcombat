@@ -5,17 +5,18 @@ import { loadTexture } from '../render/fighter.js';
 const R = Math.random; const rr = (a, b) => a + (b - a) * R(); const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const C = { SMOKE: 0, SPARK: 4, FLARE: 5, RING: 6, BURST: 7, FEATHER: 8, LEAF: 9, DROP: 10, INK: 11, CRACK: 12, CHIP: 13, WISP: 14, GLOW: 15 };
 const PVS = /* glsl */`precision highp float; precision highp int;
-in vec3 position; in vec4 iA,iB,iC,iD; uniform mat4 viewMatrix,projectionMatrix; uniform vec3 uEye; out vec2 vUv; out vec4 vC; out float vG,vLit; out vec3 vP;
+in vec3 position; in vec4 iA,iB,iC,iD; uniform mat4 viewMatrix,projectionMatrix; uniform vec3 uEye; out vec2 vUv; out vec4 vC; out float vG,vLit,vS; out vec3 vP;
 void main(){ // iA xyz size · iB vel dir xyz stretch · iC rgba · iD cell rot glow mode
   vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
   vec2 q=position.xy; vec3 p=iA.xyz; float c=cos(iD.y),s=sin(iD.y);
   if(iD.w>1.5){ vec2 k=vec2(q.x*c-q.y*s,q.x*s+q.y*c); p+=vec3(k.x,0.,-k.y)*iA.w; }           // flat on the floor
   else if(iB.w>0.){ vec3 d=normalize(iB.xyz); vec3 n=normalize(cross(d,uEye-p)); p+=d*q.x*iA.w*(1.+iB.w)+n*q.y*iA.w; } // drawn out along its flight
   else { vec2 k=vec2(q.x*c-q.y*s,q.x*s+q.y*c); if(iD.w>.5) k.x*=cos(iB.x); p+=(r*k.x+u*k.y)*iA.w; }
-  float ce=iD.x; vec2 uv=q*vec2(.5,-.5)+.5; vUv=(vec2(mod(ce,4.),floor(ce/4.))+clamp(uv,.01,.99))/4.; vC=iC; vG=iD.z; vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); if(vG<=0.) vC.a*=smoothstep(.45,1.15,gl_Position.w);
+  float ce=iD.x; vec2 uv=q*vec2(.5,-.5)+.5; vUv=(vec2(mod(ce,4.),floor(ce/4.))+clamp(uv,.01,.99))/4.; vC=iC; vG=iD.z; vP=p; vS=(iD.x<3.5&&iD.w<1.5)?clamp(iA.w*.55,.04,.22):0.; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); if(vG<=0.) vC.a*=smoothstep(.45,1.15,gl_Position.w);
 }`;
-const PFS = COMMON + LIGHT + /* glsl */`in vec2 vUv; in vec4 vC; in float vG; in vec3 vP; out vec4 o; uniform sampler2D uAtlas;
-void main(){ vec4 t=texture(uAtlas,vUv); float a=t.a*vC.a; if(a<.004) discard; vec3 c=vC.rgb*t.r;
+const PFS = COMMON + LIGHT + /* glsl */`in vec2 vUv; in vec4 vC; in float vG,vS; in vec3 vP; out vec4 o; uniform sampler2D uAtlas;
+void main(){ vec4 t=texture(uAtlas,vUv); float a=t.a*vC.a; if(vS>0.) a*=smoothstep(-.01,vS,vP.y); if(a<.004) discard; // smoke thins out towards the floor instead of being cut by it
+  vec3 c=vC.rgb*t.r;
   if(vG<=0.){ vec3 amb=mix(uGround,uSky,.7)+uKeyCol*.42+uRimCol*.10; for(int i=0;i<3;i++){ vec3 d=uPL[i].xyz-vP; float q=dot(d,d); if(uPL[i].w>0.) amb+=uPC[i]*sat(1.-q/(uPL[i].w*uPL[i].w))/(q+.6)*.5; } amb+=uFlash*uFlashCol*.5; c=film(c*amb*(.5+t.r)); c=pow(c,vec3(1./2.2)); o=vec4(c*a,a); }
   else { c=pow(c,vec3(1./1.6)); o=vec4(c*a,0.); }
 }`;

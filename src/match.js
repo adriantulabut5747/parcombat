@@ -30,7 +30,7 @@ export class Match {
     const S = sim.S; app.snd.cx = this.view.cam.mx; this.view.update(dt, this.net ? 0 : Math.max(0, this.acc)); if (this.o.mode !== 'show') this.hud.update(S, dt, sim); app.touch.scene(S.ph === PH.INTRO || S.ph === PH.MATCH || S.ph === PH.BREAK || S.p.some((f) => f.act === A.CINE));
     if (S.ph === PH.INTRO && this.say_) { const n = (sim.env.introLen || 230) / 2; const i = S.pt < n ? 0 : 1; const t = S.pt - i * n; const on = t > 24 && t < n - 8; const k = on ? i : -1; if (k !== this.subK) { this.subK = k; this.hud.sub(k < 0 ? '' : this.ch[k].name, k < 0 ? '' : this.say_[k]); if (k >= 0) app.snd.say(this.o.ids[k], k ? 'a2' : 'a0', { v: 0.6, force: 1 }); } } else if (this.subK >= 0) { this.subK = -1; this.hud.sub(); }
     if (S.ph === PH.MATCH && !this.over) { this.over = true; app.finished(this); }
-    const T = app.touch; if (T.live) { const f = S.p[this.me]; T.state(f.cd / (this.ch[this.me].cdMax || 720), f.fury && !f.fin && f.hp > 0 ? 1 : 0); }
+    const T = app.touch; if (T.live) { if ((this.look = (this.look ?? 0) + 1) % 5 === 0) T.under(this.view.seen()); const f = S.p[this.me]; T.state(f.cd / (this.ch[this.me].cdMax || 720), f.fury && !f.fin && f.hp > 0 ? 1 : 0); }
   }
   event(e) {
     const { hud, app, sim, stats, o } = this; const S = sim.S; this.drill?.event?.(e, this); if (o.mode === 'show') return; const st = (i) => stats[i];

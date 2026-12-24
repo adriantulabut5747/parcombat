@@ -12,7 +12,7 @@ function loose(s, n) {
     fragmentShader: `precision highp float;in vec2 v;in float k,sd;out vec4 o;uniform float uK,uTime;void main(){vec2 q=v*1.9;float w=.62+.16*smoothstep(-.9,.7,q.y);float d=max(abs(q.x)-w,abs(q.y)-.82);float b=smoothstep(.04,-.06,d);float rib=.85+.15*smoothstep(.35,.5,abs(fract(q.y*4.)-.5));float g=(.55+.45*smoothstep(.9,-.7,q.y))*(.9+.1*sin(uTime*7.+sd*40.));float h=max(0.,1.-length(v));vec3 c=mix(vec3(1.,.42,.10),vec3(1.,.82,.45),g*b)*b*g*rib+vec3(1.,.50,.18)*h*h*.42;float a=b*.95;o=vec4(c*k*uK,a*k*uK*.8);}` })); m.frustumCulled = false; m.renderOrder = 3; s.root.add(m); s.dep.push(g, m.material); m.u = m.material.uniforms; return m;
 }
 export default {
-  name: 'The Five Eaves', place: 'A bridge under the moon', half: 6.0, half2: 5.35, breaks: true, depth: 1.45, wet: 0.35, rain: 0, floor: 'wood', step: 'wood', music: 'eaves', amb: 'pond', wall: 'wood', dust: [0.36, 0.33, 0.30], chip: [0.42, 0.15, 0.09],
+  name: 'The Five Eaves', place: 'A bridge under the moon', half: 6.0, half2: 4.8, low: 0.88, breaks: true, depth: 1.45, wet: 0.35, rain: 0, floor: 'wood', step: 'wood', music: 'eaves', amb: 'pond', wall: 'wood', dust: [0.36, 0.33, 0.30], chip: [0.42, 0.15, 0.09],
   light: { uKeyDir: [-0.48, 0.70, 0.53], uKeyCol: [1.75, 2.05, 2.55], uSky: [0.19, 0.25, 0.34], uGround: [0.13, 0.085, 0.06], uSide: [0.09, 0.04, 0.015], uRimDir: [-0.60, 0.38, -0.70], uRimCol: [1.5, 2.0, 2.9], uRim2Dir: [0.62, 0.30, -0.72], uRim2Col: [3.0, 1.45, 0.50], uFogCol: [0.046, 0.074, 0.105], uFog: [9, 0.014, 1.0, 0.14], uExpo: 1.22, uEnvK: 1.0, uFlashCol: [1.5, 1.8, 2.3], uFlashDir: [0, 0.8, -0.4] },
   grade: { lift: [0.003, 0.008, 0.016], gain: [1.02, 1.0, 1.02], bloom: 1.0, sat: 1.10, con: 0.25 },
   setup(s) {

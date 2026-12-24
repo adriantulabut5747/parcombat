@@ -150,7 +150,7 @@ export class Sim {
       case A.THROWN: case A.VICTIM: break;
       case A.CINE: this.cine(f, o, c); break;
       case A.BLOCK: case A.CBLOCK: if (f.t >= f.stun) { this.set(f, a === A.CBLOCK ? A.CROUCH : A.IDLE); if (a === A.CBLOCK) f.cr = 10; this.freeAct(f, o); } break;
-      case A.HURT: if (f.t >= f.stun) { if (f.hk === HK.CR) { this.set(f, A.DOWN); f.stun = 26; f.gk = 0; } else { f.cmb = 0; f.cdmg = 0; const low = f.low; this.set(f, low ? A.CROUCH : A.IDLE); if (low) f.cr = 10; this.freeAct(f, o); } } break;
+      case A.HURT: if (f.t >= f.stun) { if (f.hk === HK.CR) { this.set(f, A.DOWN); f.stun = 26; f.gk = 1; } else { f.cmb = 0; f.cdmg = 0; const low = f.low; this.set(f, low ? A.CROUCH : A.IDLE); if (low) f.cr = 10; this.freeAct(f, o); } } break;
       case A.BREAK: if (f.t >= f.stun) this.set(f, A.IDLE); break;
       case A.CAUGHT: if (f.t >= f.stun) { f.cmb = 0; f.cdmg = 0; this.set(f, A.IDLE); f.inv = 12; } break;
       case A.SPLAT: if (f.t > 8 && f.y > 0) f.y = max(0, f.y - 0.012); if (f.t >= f.stun) { f.act = A.AIR; f.t = 0; f.hk = HK.CR; f.vx = 0; f.vz = 0; f.vy = 0; f.y = max(f.y, 0.06); f.jug = JUGMAX; } break;
@@ -290,6 +290,7 @@ export class Sim {
     else if (a === A.ATK) { const m = c.moves[f.mv]; const R = m.root; const n = R.length / 2 - 1; const i = min(f.t, n), j = min(f.t - 1, n); lx = (R[i * 2] - R[j * 2]) / 1000; lz = (R[i * 2 + 1] - R[j * 2 + 1]) / 1000; if (m.stop && f.conn) lx *= 0.06; if (m.steer) lx *= this.fwd(f) ? 1.25 : this.back(f) ? 0.55 : 1; if (m.ry) f.y = m.ry[min(f.t, m.ry.length - 1)] / 1000; }
     else if (a === A.GETUP) { const G = c.get[f.gk]; lz = f.gk === GET.ROLLU ? -this.curve(0.95, G.len - 8, f.t) : f.gk === GET.ROLLD ? this.curve(0.95, G.len - 8, f.t) : 0; if (f.gk === GET.TECH) lx = -this.curve(0.7, 22, f.t); if (f.gk === GET.KICKM) lx = this.curve(0.35, 18, f.t); }
     if (lx || lz) { f.x += f.fx * lx - f.fz * f.side * lz; f.z += f.fz * lx + f.fx * f.side * lz; }
+    if (f.y > 0 && a !== A.AIR && a !== A.SPLAT && a !== A.THROWN && a !== A.CINE && a !== A.VICTIM && a !== A.CAUGHT && !(a === A.ATK && c.moves[f.mv].ry)) { f.vy = min(f.vy, 0) - GRAV; f.y += f.vy; if (f.y <= 0) f.y = f.vy = 0; } // whatever stops a hop, nobody stays up there
     if (a <= A.WALKB && a > 0) f.z -= f.z * 0.012;
     // knocked along the floor
     if (f.pvx || f.pvz) { f.x += f.pvx; f.z += f.pvz; f.pvx *= 0.80; f.pvz *= 0.80; if (abs(f.pvx) < 0.001) f.pvx = 0; if (abs(f.pvz) < 0.001) f.pvz = 0; }
@@ -298,7 +299,7 @@ export class Sim {
       if (f.y <= 0 && !(s.ph === PH.BREAK && s.pt < 34)) {
         f.y = 0; const hard = f.vy < -0.1 || f.slam === 2;
         if (f.slam === 2) { f.slam = 3; f.vy = 0.105; f.vx *= 0.35; f.vz = 0; f.y = 0.01; f.t = 0; f.hk = HK.SL; this.emit('land', { who: this.ix(f), x: f.x, z: f.z, hard: 2 }); }
-        else { this.emit('land', { who: this.ix(f), x: f.x, z: f.z, hard: hard ? 1 : 0 }); f.act = A.DOWN; f.t = 0; f.stun = 22; f.gk = f.hk === HK.L2 || f.hk === HK.SP ? 1 : 0; f.pvx = f.vx * 0.6; f.vx = f.vy = f.vz = 0; }
+        else { this.emit('land', { who: this.ix(f), x: f.x, z: f.z, hard: hard ? 1 : 0 }); f.act = A.DOWN; f.t = 0; f.stun = 22; f.gk = f.hk === HK.L2 || f.hk === HK.SP || f.hk === HK.CR ? 1 : 0; f.pvx = f.vx * 0.6; f.vx = f.vy = f.vz = 0; }
       }
     }
     if (a === A.THROWN || a === A.VICTIM || a === A.CINE) return;

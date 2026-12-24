@@ -15,6 +15,7 @@ const STEEL = [1, 0.80, 0.48], AIRC = [1, 0.94, 0.84];
 
 const BODY = [['head', null, 0], ['chest', [0, 0, 0], 0.17], ['spine', [0, 0, 0], 0.16], ['hips', [0, 0, 0], 0.17], ['thighR', [0, -0.12, 0], 0.09], ['thighL', [0, -0.12, 0], 0.09], ['shinR', [0, -0.1, 0], 0.07], ['shinL', [0, -0.1, 0], 0.07]]; // for the place where a blow meets a falling body
 const TRUNK = [...BODY.slice(0, 4), ['chest', [0, 0.17, 0], 0.13]];
+const WALLED = [['head', 0], ['hips', 0.13], ['chest', 0.13], ['footR', 0.05], ['footL', 0.05], ['shinR', 0.05], ['shinL', 0.05], ['foreR', 0.04], ['foreL', 0.04], ['handR', 0.03], ['handL', 0.03]]; // what may not go into a wall, and how thick it is
 const HELD = new Set([A.THROW, A.THROWN, A.CINE, A.VICTIM, A.CAUGHT, A.BREAK, A.DOWN]);
 const SEG = [['hips', 'chest', 0.12], ['thighR', 'shinR', 0.09], ['thighL', 'shinL', 0.09], ['shinR', 'footR', 0.065], ['shinL', 'footL', 0.065]], O0 = [0, 0, 0];
 const capsules = (v) => { const L = SEG.map(([a, b, r]) => [v.world(a, O0), v.world(b, O0), r * v.size]); const h = v.world('head', v.rig.headOff); L.push([h, h, v.rig.headR * 0.92 * v.size]); return L; };
@@ -73,6 +74,17 @@ export class FightView {
     const x = w[0] - off[0], z = w[1] - off[1], l = Math.hypot(x, z), k = Math.min(1, 0.05 * dt / Math.max(l, 1e-4), 0.22 * dt); off[0] += x * k; off[1] += z * k;
   }
 
+  // The wall is a wall: who is thrown at it, lies or gets up beside it stays in front of it with head, hands and feet, and what he carries leans along it.
+  wall(i, p, g, dt) {
+    const S = this.sim.S, f = S.p[i], a = this.A[i], v = this.V[i], r = v.rig, d = this.stage.def, s = Math.sign(v.x) || 1, W = this.sim.half + 0.47; const held = f.act === A.THROWN || f.act === A.VICTIM, holds = f.act === A.THROW || f.act === A.CINE, need = (this.need ??= [0, 0]); // the two go together: who is held moves both
+    const free = S.ph === PH.BREAK || f.y < -0.05 || (HELD.has(f.act) && f.act !== A.DOWN && !held && !holds);
+    const h = f.act === A.ATK ? this.chars[i].moves[f.mv]?.hits : null, lean = !free && (f.act !== A.ATK || (h?.length && (f.t < h[0].i - 12 || f.t > h[h.length - 1].i + h[h.length - 1].a + 5))) ? 1 : 0; this.lw ??= [0, 0]; this.lw[i] += (lean - this.lw[i]) * Math.min(1, 0.22 * dt); if (Math.abs(v.x) < W - 3.2) { r.wall = null; need[i] = 0; if (!held && !holds) a.wal = 0; else if (held) this.A[1 - i].wal = a.wal; return; }
+    const c = Math.cos(v.yaw), q = Math.sin(v.yaw), k = s * v.side; r.wall = this.lw[i] > 0.02 && !(d.low && S.part !== 1 && v.y > d.low) ? { n: [k * c, 0, k * q], d: (W - s * v.x) / v.size, w: this.lw[i] } : null; if (free) { a.wal = Math.abs(a.wal) < 0.004 ? 0 : a.wal * Math.pow(0.8, dt); return; }
+    const loose = f.act === A.AIR || f.act === A.DOWN || f.act === A.GETUP || f.act === A.SPLAT || held || holds, top = d.low && S.part !== 1 && !loose ? d.low : 9; let deep = -9; for (const [j, rr] of WALLED) { const w = v.world(j, j === 'head' ? r.headOff : O0), R = (j === 'head' ? r.headR - 0.03 : rr) * v.size; if (w[1] - R * 0.5 < top) deep = Math.max(deep, s * w[0] + R - W); }
+    const now = -a.wal * s; need[i] = Math.max(0, now + deep); if (holds) return; const to = held ? Math.max(need[0], need[1]) : need[i], m = to > now ? Math.min(to - now, (f.act === A.AIR || f.act === A.SPLAT ? 0.3 : (f.act === A.DOWN && f.t < 8) || held ? 0.15 : 0.07) * dt) : Math.max(to - now, -0.03 * dt); if (Math.abs(m) >= 1e-4) a.wal = -(now + m) * s; if (held) this.A[1 - i].wal = a.wal; if (Math.abs(m) < 1e-4) return;
+    if (m > 0.015) { v.place(v.x - m * s, v.y, v.z, v.yaw, v.side); if (r.wall) r.wall.d += m / v.size; v.update(p, 0, g); }
+  }
+
   // Who runs into a blow does not end up inside the other: trunk and head are held back by as much as they would sink in.
   sunk(i, off, dt) {
     const S = this.sim.S, f = S.p[i], e = S.p[1 - i], B = capsules(this.V[i]), L = capsules(this.V[1 - i]), n = Math.hypot(f.fx, f.fz) || 1, ux = -f.fx / n, uz = -f.fz / n, now = off[0] * ux + off[1] * uz; let k = 0;
@@ -100,7 +112,7 @@ export class FightView {
         }
       }
     }
-    let big = 0; for (const k of ['R', 'L']) { const a = r.pull[k], b = want[k]; r.pull[k] = Math.abs(b) > Math.abs(a) ? (now_ ? b : again ? a : a + (b - a) * (1 - Math.pow(0.62, dt))) : again ? a : a + (b - a) * (1 - Math.pow(0.84, dt)); if (Math.abs(r.pull[k]) < 0.002) r.pull[k] = 0; big = Math.max(big, Math.abs(r.pull[k] - (k === 'R' ? w0 : w1))); } if (big > 0.012) { this.bow(i); v.update(p, 0, g); if (big > 0.06 && !again) this.stop(i, p, g, dt, 1); }
+    let big = 0; for (const k of ['R', 'L']) { const a = r.pull[k], b = want[k], w = k === 'R' ? w0 : w1; r.pull[k] = Math.abs(b) > Math.abs(a) ? (now_ ? w + clamp(b - w, -0.2 * dt, 0.2 * dt) : again ? a : a + (b - a) * (1 - Math.pow(0.62, dt))) : again ? a : a + (b - a) * (1 - Math.pow(0.84, dt)); if (Math.abs(r.pull[k]) < 0.002) r.pull[k] = 0; big = Math.max(big, Math.abs(r.pull[k] - w)); } if (big > 0.012) { this.bow(i); v.update(p, 0, g); if (big > 0.06 && !again) this.stop(i, p, g, dt, 1); }
   }
 
   // chain, line or rope; its end stops in the one it hits
@@ -133,7 +145,7 @@ export class FightView {
     for (const i of order) {
       const f = S.p[i], o = S.p[1 - i]; const a = this.A[i], v = V[i]; const was = v.side, wx = v.x, hw = v.rig.P[v.rig.ix.head] ? v.world('head', [0, 0, 0]) : null; const p = a.update(f, o, sim, live ? frac * live : 0, live ? dt * live : 0); poses[i] = p; this.foley.gear(i, this.chars[i].id, p, f.x, this.say_ ??= (n, o) => this.sound(n, o), S.ph === PH.INTRO && S.pt < (i ? sim_len(sim) / 2 : 0) + 3); if (S.ph === PH.INTRO) this.foley.intro(i, this.chars[i].id, S.pt - (i ? sim_len(sim) / 2 : 0), f.x, this.say_);
       const hr = f.act === A.CINE ? this.chars[i].moves[f.mv].cine.hide : null; const vis = !(f.hid > 0 && f.act === A.ATK) && !(hr && hr.some((h) => f.t >= h[0] && f.t < h[1])); v.mesh.visible = vis; const g = {}; if (f.act === A.THROW || f.act === A.CINE) { const m = this.chars[i].moves[f.mv]; const h = m.hold ?? {}; const T = V[1 - i]; g.grabL = v.toLocal(T.world(...(h.L ?? ['chest', [0.12, 0.06, 0.06]]))); g.grabR = v.toLocal(T.world(...(h.R ?? ['armL', [0, -0.08, 0]]))); }
-      v.wind[0] = 0.5 * stage.shared.uWind.value * v.side; this.bow(i); v.cloth.foe = this.near(i); v.update(p, bd, g);
+      v.wind[0] = 0.5 * stage.shared.uWind.value * v.side; this.bow(i); v.cloth.foe = this.near(i); v.update(p, bd, g); this.wall(i, p, g, bd);
       if (hw && v.side !== was && Math.abs(v.x - wx) < 0.4) { const n = v.world('head', [0, 0, 0]), dx = hw[0] - n[0], dz = hw[2] - n[2], d = Math.hypot(dx, dz); if (d > 0.03 && d < 0.8) { const l = this.lean[i], k = Math.min(1, 0.45 / d); l[0] += dx * k; l[1] += dz * k; this.bow(i); v.update(p, 0, g); } } // mirrored: the head starts where it was
       if (this.chars[i].live) this.chars[i].live(this, i, f, p, bd);
       this.flash[i] = Math.max(0, this.flash[i] - (S.freeze > 0 ? 0.06 : 0.09) * dt); const u = v.u; u.uHit.value = this.flash[i]; u.uFury.value = lerp(u.uFury.value, f.fury && f.hp > 0 && S.ph === PH.FIGHT ? 1 : 0, 0.05 * dt); u.uInk.value = lerp(u.uInk.value, f.ink > 0 ? 1 : 0, 0.06 * dt);
@@ -166,6 +178,8 @@ export class FightView {
   room4(i, shot) { // a tall one opposite keeps the crown in the picture: the camera tilts up, then the lens opens a little
     const v = this.V[i], S = v.data.head.meta.S ?? {}, h = v.world('head', [0, 0, 0]), e = shot.eye, y = h[1] + ((S.headUp ?? 0.21) + (S.headR ?? 0.27)) * v.size + 0.06 + (TOP[this.chars[i].id] ?? 0); const a = shot.at.map((q, k) => q - e[k]), b = [h[0] - e[0], y - e[1], h[2] - e[2]], la = Math.hypot(a[0], a[2]) || 1e-3, lb = Math.hypot(b[0], b[2]) || 1e-3;
     const side = Math.acos(clamp((a[0] * b[0] + a[2] * b[2]) / (la * lb), -1, 1)), up = Math.atan2(b[1], lb) - Math.atan2(a[1], la), half = shot.fov * 0.00873; const near = 1 - clamp((side / (half * (this.g.aspect || 2)) - 0.8) / 0.3, 0, 1), over = clamp(up / (half * 0.78) - 1, 0, 0.75) * near * (1 - clamp((y - 3.0) / 0.5, 0, 1)); const up2 = Math.min(over * half * 0.78, 0.16); shot.at[1] += Math.tan(up2) * la; shot.fov *= 1 + Math.min(Math.max(0, over - up2 / (half * 0.78)), 0.1); return shot; }
+  // where the two bodies are on the screen, for the buttons in front of them
+  seen() { const o = []; for (const v of this.V) if (v?.mesh.visible) for (const j of ['head', 'chest', 'hips', 'shinR', 'shinL', 'footR', 'footL']) o.push(this.project(...v.world(j, j === 'head' ? v.rig.headOff : O0))); return o; }
   project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.g.cam); return [v.x * 0.5 + 0.5, v.y * 0.5 + 0.5]; }
 
   event(e) {

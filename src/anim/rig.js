@@ -138,7 +138,7 @@ export class Rig {
     this.drive = {}; for (const [n, x, y, z, ch, a0, a1] of data.meta?.drive ?? []) this.drive[this.ix[n]] = { ax: [x, y, z], ch, a0: a0 * RAD, d: (a1 - a0) * RAD }; // ribs of an umbrella, a book's covers: turned by one of the six own numbers
     this.hide = {}; for (const [n, ch] of data.meta?.hide ?? []) this.hide[this.ix[n]] = ch;
     this.hold = { R: null, L: null };
-    const M = data.meta?.S; this.headR = M?.headR ?? 0.27; this.headOff = [0.012, M?.headUp ?? 0.21, 0]; this.floor = null; this.hc = [0, 9, 0]; this.give = [0, 0, 0.3]; this.pull = { R: 0, L: 0 }; this.ran = { R: 0, L: 0 };
+    const M = data.meta?.S; this.headR = M?.headR ?? 0.27; this.headOff = [0.012, M?.headUp ?? 0.21, 0]; this.floor = null; this.wall = null; this.hc = [0, 9, 0]; this.give = [0, 0, 0.3]; this.pull = { R: 0, L: 0 }; this.ran = { R: 0, L: 0 };
     const w = data.meta?.wpn ?? {}; this.wlen = {}; for (const k of ['R', 'L']) if (w[k]) this.wlen[k] = [w[k].y1, ...(w[k].tail ? [w[k].tail] : [])]; this.staff = (w.R?.tail ?? 0) < -0.5 ? w.R.y0 - 0.12 : 0; // a long shaft runs through the hands, a hilt does not
   }
 
@@ -263,6 +263,10 @@ export class Rig {
       if (gripW) wrist = V.lerp(target, V.sub(gripW, go), hold.w);
       else if (wk > 0 && slide) wrist = target;
       if (!gripW) { if (pass || !own) break; const pl = V.add(wrist, Q.rot(hq, V.mul(A.X, 0.055))), e = V.sub(this.clear(pl, 0.028, A.z), pl); if (V.len(e) < 0.002) break; wrist = V.add(wrist, e); } // the palm too stays outside
+    }
+    if (wl && !hold && show > 0.5 && this.wall) for (const e of wl) { // a wall beside him: { n: the way into it, d: how far it is, w: how much it counts }
+      const { n: N, d, w } = this.wall, ax = Q.rot(hq, A.T), at = V.dot(N, V.add(this.end, Q.rot(hq, V.mad(this.off[wp], A.T, -slide)))), c = V.dot(ax, N), room = Math.max(0, d - at); if (c * e <= room) continue;
+      const y = clamp((c + (room / e - c) * w), -0.985, 0.985); let s = V.mad(ax, N, -c); const h = V.len(s); s = h > 0.05 ? V.mul(s, 1 / h) : [0, ax[1] < 0 ? -1 : 1, 0]; hq = Q.mul(Q.between(ax, V.add(V.mul(N, y), V.mul(s, sqrt(1 - y * y)))), hq);
     }
     if (wl && !hold && show > 0.5 && this.floor != null) for (const e of wl) { // the floor has the last word about a weapon: both ends stay on it
       const ax = Q.rot(hq, A.T), piv = this.end[1] + Q.rot(hq, V.mad(this.off[wp], A.T, -slide))[1], need = this.floor - 0.015 - piv; if (ax[1] * e >= need) continue;

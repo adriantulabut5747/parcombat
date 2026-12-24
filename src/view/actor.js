@@ -17,7 +17,7 @@ class Foot { constructor() { this.x = 0; this.z = 0; this.yaw = 0; this.h = 0; t
 export class Actor {
   constructor(F, view, i) {
     this.F = F; this.v = view; this.i = i; this.pose = new Float64Array(NCH); this.tmp = new Float64Array(NCH); this.blend = new Blend(); this.key = ''; this.clock = Math.random() * 60; this.walk = 0; this.feet = [new Foot(), new Foot()]; this.first = true;
-    this.sp = new Float64Array(6); this.sv = new Float64Array(6); this.guard = 0; this.side = 0; this.flip = 0; this.lx = 0; this.lz = 0; this.gaze = 0; this.dust = []; this.shake = 0; this.landY = 0; this.hitN = 0; this.pt = 0; this.pa = -1; this.flipE = 0; this.flipN = 11; this.cx = 1; this.cz = 0; this.px = 1; this.pz = 0; this.rek = this.swap = false; this.off = [0, 0]; this.mag = [0, 0, 0];
+    this.sp = new Float64Array(6); this.sv = new Float64Array(6); this.guard = 0; this.side = 0; this.flip = 0; this.lx = 0; this.lz = 0; this.gaze = 0; this.dust = []; this.shake = 0; this.landY = 0; this.hitN = 0; this.pt = 0; this.pa = -1; this.flipE = 0; this.flipN = 11; this.cx = 1; this.cz = 0; this.px = 1; this.pz = 0; this.rek = this.swap = false; this.off = [0, 0]; this.wal = 0; this.mag = [0, 0, 0];
   }
   reset() { this.first = true; this.key = ''; this.blend = new Blend(); this.sp.fill(0); this.sv.fill(0); this.flip = 0; this.guard = 0; }
 
@@ -42,8 +42,9 @@ export class Actor {
       case A.THROWN: case A.VICTIM: { const G = sim.env.ch[1 - this.i]; const m = G.moves[f.mv]; return { ...R('V' + f.mv, victimTrack(G, m, F), t, 4), vic: 1, by: [G, m] }; }
       case A.BLOCK: return R('bl' + N, An.block, t < 7 ? t : Math.max(7, 16 - (f.stun - t)), 3, 'step', 1); case A.CBLOCK: return R('bc' + N, An.blockL, t < 7 ? t : Math.max(7, 16 - (f.stun - t)), 3, 'step', 1);
       case A.HURT: { let n = hkn[f.hk] ?? 'H1'; if (f.low && n === 'H1') n = 'H1c'; const tr = An[n + (f.hdir < 0 ? 'b' : 'a')]; const left = f.stun - t; let tt; if (n === 'CR') tt = t; else { const h = tr.hold; tt = t < h ? t : left < tr.out ? h + (100 - h) * ease(1 - left / tr.out) : h; } return R('h' + n + f.hdir + N, tr, tt, 5, 'step', 1); }
-      case A.AIR: return { ...R('air' + f.hk + '.' + f.jug, null, t, 5, 'free', 1), air: 1 };
-      case A.DOWN: return R('dn' + (f.gk ? 1 : 0), f.gk ? An.downF : An.down, Math.min(59, t), 3, 'free');
+      case A.AIR: if (f.hk === HK.CR) return R('sp' + N, An.splat, 99, 4, 'free', 1); return { // from the wall he goes on sagging
+        ...R('air' + f.hk + '.' + f.jug, null, t, 5, 'free', 1), air: 1 };
+      case A.DOWN: return R('dn' + (f.gk ? 1 : 0), f.gk ? An.downF : An.down, Math.min(59, t), f.gk && f.hk === HK.CR ? 11 : 6, 'free');
       case A.GETUP: { const n = f.gk; const face = this.face ? 1 : 0; if (n === GET.KICKM || n === GET.KICKL) { const m = F.moves[F.ix[n === GET.KICKM ? 'KM' : 'KL']]; return R('gk' + n, F.T[m.id], t, 8, f.t < 9 ? 'free' : 'lock'); } return R('gu' + n, An['get' + n + face], t, 5, f.t < 12 ? 'free' : 'lock'); }
       case A.SPLAT: return R('sp' + N, An.splat, f.wall === 2 && f.t < 2 ? 1 : t, 4, 'free', 1);
       case A.BREAK: return R('br', An.breakA, t, 2, 'step');
@@ -84,7 +85,7 @@ export class Actor {
     const bl = (this.clock * 1 + this.i * 77) % 210; if (bl < 7) p[CH.eye] = Math.min(p[CH.eye], Math.abs(bl - 3.5) / 3.5);
     if (f.hid > 0) this.first = true;
     const yaw = Math.atan2(-this.cz, this.cx * f.side); const w0 = S.freeze > 0 && this.shake > 0 && (f.act === A.HURT || f.act === A.AIR || f.act === A.SPLAT || f.act === A.BLOCK || f.act === A.CBLOCK) ? Math.sin(S.freeze * 2.6) * 0.004 * this.shake : 0; if (S.freeze <= 0) this.shake = 0;
-    X += this.off[0]; Z += this.off[1]; this.stand(p, q, f, X, Z, dt);
+    X += this.off[0] + this.wal; Z += this.off[1]; this.stand(p, q, f, X, Z, dt);
     const g = this.mag; if (this.first || (g[1] === 0 && g[0] === 0 && g[2] === 0)) g.fill(0); else { const k = Math.pow(f.act === A.AIR ? 0.90 : 0.62, dt); for (let j = 0; j < 3; j++) g[j] = Math.abs(g[j]) < 0.002 ? 0 : g[j] * k; }
     v.place(X + w0 + g[0], Y >= 0 ? Math.max(0, Y + g[1]) : Y + g[1], Z + g[2], yaw, f.side); this.first = false; return p;
   }
