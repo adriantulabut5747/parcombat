@@ -1,10 +1,11 @@
 // One fight on screen: the stage, two bodies, the eye, and everything that flies when they meet.
+import { Foley } from './foley.js';
 import * as THREE from 'three';
 import { FighterView, loadFighter } from '../render/fighter.js';
 import { CH, clamp, lerp } from '../anim/rig.js';
 import { sample } from '../anim/keys.js';
 import { ACT as A, PH, HK } from '../sim/sim.js';
-import { Actor } from './actor.js';
+import { Actor, parted } from './actor.js';
 import { Camera } from './camera.js';
 import { Stage } from './stage.js';
 import { Particles, Trail, Rope, C } from './fx.js';
@@ -13,13 +14,14 @@ export const BASE = { url: '', v: '' };
 const STEEL = [1, 0.80, 0.48], AIRC = [1, 0.94, 0.84];
 
 export class FightView {
-  constructor(gfx, sound) { this.g = gfx; this.snd = sound ?? (() => {}); this.L = gfx.L; this.cam = new Camera(); this.fx = new Particles(this.L); this.trails = [new Trail(), new Trail()]; this.V = []; this.A = []; this.flash = [0, 0]; this.dim = 0; this.bars = 0; this.zoom = 0; this.black = 0; this.q = gfx.q; this.ev = []; this.t = 0; this.shotSide = 1; this.kills = 0; }
+  constructor(gfx, sound) { this.g = gfx; this.snd = sound ?? (() => {}); this.L = gfx.L; this.cam = new Camera(); this.fx = new Particles(this.L); this.trails = [new Trail(), new Trail()]; this.V = []; this.A = []; this.flash = [0, 0]; this.foley = new Foley(); this.dim = 0; this.bars = 0; this.zoom = 0; this.black = 0; this.q = gfx.q; this.ev = []; this.t = 0; this.shotSide = 1; this.kills = 0; }
+  get soft() { return this.calm ? 0.18 : 1; }
   sound(n, o) { this.snd(n, o ?? {}); }
 
   async load(chars, alts, stageId, onprog) {
     this.dispose(); const p = [0, 0, 0, 0]; const up = (i) => (x) => { p[i] = x; onprog?.((p[0] + p[1] + p[2] * 1.4 + p[3] * 0.4) / 3.8); }; const tex = this.g.q.tex; loadFighter.base = BASE.url; loadFighter.v = BASE.v; Stage.v = BASE.v; Props.v = BASE.v;
     const st = new Stage(stageId, this.L, this.g); const [a, b] = await Promise.all([loadFighter(chars[0].art ?? chars[0].id, Math.min(2048, tex), up(0)), loadFighter(chars[1].art ?? chars[1].id, Math.min(2048, tex), up(1)), st.load(BASE.url, up(2), tex), this.fx.u.uAtlas.value ? 1 : this.fx.load(BASE.url).then(() => up(3)(1)), Props.load(BASE.url, tex, chars)]);
-    this.chars = chars; this.stage = st; const S = this.g.scene; S.add(st.root); this.V = [a, b].map((d, i) => new FighterView(d, this.L, { size: chars[i].size ?? 1, alt: alts[i] ?? 0 })); this.A = this.V.map((v, i) => new Actor(chars[i], v, i)); for (const v of this.V) S.add(v.mesh); for (const t of this.trails) S.add(t.mesh); S.add(this.fx.mesh); this.ropes = this.V.map((v, i) => { const r = chars[i].rope ?? {}; const q = new Rope(this.L, r.n ?? 16, r.r ?? 0.013, r.kind ?? 0, r.col); S.add(q.mesh); return q; });
+    this.chars = chars; this.stage = st; const S = this.g.scene; S.add(st.root); this.V = [a, b].map((d, i) => new FighterView(d, this.L, { size: chars[i].size ?? 1, alt: alts[i] ?? 0 })); this.A = this.V.map((v, i) => new Actor(chars[i], v, i)); this.A.forEach((a, i) => { a.mate = this.A[1 - i]; }); for (const i of [0, 1]) for (const m of chars[i].moves) if (m.thr || m.cine) parted(chars[i], m, chars[1 - i], this.V[i], this.V[1 - i]); for (const v of this.V) S.add(v.mesh); for (const t of this.trails) S.add(t.mesh); S.add(this.fx.mesh); this.ropes = this.V.map((v, i) => { const r = chars[i].rope ?? {}; const q = new Rope(this.L, r.n ?? 16, r.r ?? 0.013, r.kind ?? 0, r.col); S.add(q.mesh); return q; });
     this.props = new Props(this, S); const G = st.def.grade ?? {}; const F = this.g.post.final.uniforms; F.bloom.value = G.bloom ?? 0.85; F.sat_.value = G.sat ?? 1.06; F.con.value = G.con ?? 0.22; F.lift.value.set(...(G.lift ?? [0, 0, 0])); F.gain.value.set(...(G.gain ?? [1, 1, 1])); this.sat = F.sat_.value; for (const v of this.V) v.u.uWet.value = (st.def.wet ?? 0) * 0.45; this.ready = true; this.warm();
   }
   // compile everything once so the first blow does not stutter
@@ -39,7 +41,7 @@ export class FightView {
     this.fx.scale = this.g.q.parts; const evs = sim.ev.splice(0); for (const e of evs) this.event(e);
     const order = S.p[0].act === A.THROW || S.p[0].act === A.CINE ? [1, 0] : [0, 1]; const poses = [];
     for (const i of order) {
-      const f = S.p[i], o = S.p[1 - i]; const a = this.A[i], v = V[i]; const p = a.update(f, o, sim, live ? frac * live : 0, live ? dt * live : 0); poses[i] = p;
+      const f = S.p[i], o = S.p[1 - i]; const a = this.A[i], v = V[i]; const p = a.update(f, o, sim, live ? frac * live : 0, live ? dt * live : 0); poses[i] = p; this.foley.gear(i, this.chars[i].id, p, f.x, this.say_ ??= (n, o) => this.sound(n, o), S.ph === PH.INTRO && S.pt < (i ? sim_len(sim) / 2 : 0) + 3); if (S.ph === PH.INTRO) this.foley.intro(i, this.chars[i].id, S.pt - (i ? sim_len(sim) / 2 : 0), f.x, this.say_);
       const hr = f.act === A.CINE ? this.chars[i].moves[f.mv].cine.hide : null; const vis = !(f.hid > 0 && f.act === A.ATK) && !(hr && hr.some((h) => f.t >= h[0] && f.t < h[1])); v.mesh.visible = vis; const g = {}; if (f.act === A.THROW || f.act === A.CINE) { const m = this.chars[i].moves[f.mv]; const h = m.hold ?? {}; const T = V[1 - i]; g.grabL = v.toLocal(T.world(...(h.L ?? ['chest', [0.12, 0.06, 0.06]]))); g.grabR = v.toLocal(T.world(...(h.R ?? ['armL', [0, -0.08, 0]]))); }
       v.wind[0] = 0.5 * stage.shared.uWind.value * v.side; v.update(p, bd, g); if (this.chars[i].live) this.chars[i].live(this, i, f, p, bd);
       this.flash[i] = Math.max(0, this.flash[i] - (S.freeze > 0 ? 0.06 : 0.09) * dt); const u = v.u; u.uHit.value = this.flash[i]; u.uFury.value = lerp(u.uFury.value, f.fury && f.hp > 0 && S.ph === PH.FIGHT ? 1 : 0, 0.05 * dt); u.uInk.value = lerp(u.uInk.value, f.ink > 0 ? 1 : 0, 0.06 * dt);
@@ -55,7 +57,7 @@ export class FightView {
     }
     this.props.update(dt * (S.freeze > 0 ? 0.1 : slow), S); fx.step(dt * (S.freeze > 0 ? 0.35 : slow), 0.01 * stage.shared.uWind.value); stage.update(dt, sim, this); this.camera(dt, S);
   }
-  step(x, z, k, i) { const st = this.stage.def; this.sound('step', { x, v: k * 0.5 * (this.chars[i].style.weight ?? 1), k: st.step }); if (st.wet) this.fx.splash(x, z + 0.05, 0.25 * k); else if (k > 0.8) this.fx.dust(x, z, 0, 0.4, st.dust); }
+  step(x, z, k, i) { const st = this.stage.def; this.sound('step', { x, v: k * 0.5 * (this.chars[i].style.weight ?? 1), k: st.step }); if (st.rain || st.step === 'mud' || st.step === 'wet') this.fx.splash(x, z + 0.05, 0.25 * k); else if (k > 0.8) this.fx.dust(x, z, 0, 0.4, st.dust); }
 
   camera(dt, S) {
     const [a, b] = S.p; let shot = null; const F = this.g.post.final.uniforms; let bars = 0, dim = 0, tight = S.ph === PH.READY ? 1.08 : 1; const asp = this.g.aspect || 2;
@@ -67,7 +69,7 @@ export class FightView {
     else if (S.p.some((f) => f.act === A.THROW)) { tight = 0.80; }
     else if (S.ph === PH.KO || S.ph === PH.OVER || S.ph === PH.MATCH) { const w = S.p.findIndex((f) => f.act === A.WIN); if (w >= 0) { const f = S.p[w]; const t = clamp(f.t / 170, 0, 1); const e = 1 - (1 - t) ** 3; const h = this.chars[w].hgt ?? 1; shot = this.head(w, face(w, 'w', 3.5 - e * 0.95, 0.72 + e * 0.35, 0.86 * h + e * 0.14, 1.25 - e * 0.30, 28)); bars = S.p[w].wins >= this.sim.env.rounds ? 0.07 : 0.0; } else if (S.slowN > 1 || S.pt < 26) tight = 0.72; else tight = 0.9; }
     else if (a.act === A.IDLE && a.fin && a.t < 5) tight = 1;
-    this.bars += (bars - this.bars) * Math.min(1, 0.12 * dt); this.dim += (dim - this.dim) * Math.min(1, 0.10 * dt); this.stage.shared.uDim.value = 1 - this.dim; F.bars.value = this.bars > 0.002 ? this.bars : 0; F.hit.value = Math.max(0, F.hit.value - 0.10 * dt); F.flash.value = Math.max(0, F.flash.value - 0.05 * dt) * (this.calm ? 0.8 : 1); F.dark.value = this.black; F.time.value = this.t / 60;
+    this.bars += (bars - this.bars) * Math.min(1, 0.12 * dt); this.dim += (dim - this.dim) * Math.min(1, 0.10 * dt); this.stage.shared.uDim.value = 1 - this.dim; F.bars.value = this.bars > 0.002 ? this.bars : 0; F.hit.value = Math.max(0, F.hit.value - 0.10 * dt); F.flash.value = Math.max(0, F.flash.value - 0.05 * dt); F.dark.value = this.black; F.time.value = this.t / 60;
     this.tight = lerp(this.tight ?? 1, tight * (1 + Math.max(0, Math.max(...this.chars.map((c) => c.hgt ?? 1)) - 1.0) * 0.85) * (this.low ? 1.1 : 1) * (this.thumbs ? 1.06 : 1), Math.min(1, 0.10 * dt)); this.cam.update(dt, a, b, { aspect: asp, shot, tight: this.tight, half: this.sim.half, lift: S.ph === PH.READY || (S.ph === PH.FIGHT && S.pt < 34) ? 0.27 : (this.low ? 0.20 : 0) + Math.max(0, Math.max(...this.chars.map((c) => c.hgt ?? 1)) - 1.0) * 0.55 }); this.off = lerp(this.off ?? 0, this.thumbs && !shot ? 0.035 : 0, Math.min(1, 0.08 * dt)); this.cam.shift = this.off > 0.001 ? this.off : 0; this.cam.apply(this.g.cam, asp); this.L.uEye.value.copy(this.g.cam.position);
   }
   head(i, shot) { const v = this.V[i]; const m = v.data.head.meta.S ?? {}; const hd = v.world('head', [0, 0, 0]); return this.cam.headroom(shot, [hd[0], hd[1] + ((m.headUp ?? 0.21) + (m.headR ?? 0.27)) * 1.02 + 0.07, hd[2]]); }
@@ -78,21 +80,21 @@ export class FightView {
     switch (e.k) {
       case 'hit': {
         const w = e.who, d = e.d, S = this.sim.S; const dir = e.nx ?? S.p[w].side; const pow = e.pow; this.flash[d] = pow >= 3 ? 0.24 : 0.14; this.A[d].kick((e.dir ?? 1) * 1, e.lv ?? 1, pow); if (e.wpn) fx.sparks(e.x - dir * 0.06, e.y, e.z + 0.12, dir, pow, chars[w].spark ?? STEEL); if (!e.wpn || pow >= 3) fx.blow(e.x - dir * 0.04, e.y, e.z + 0.14, dir, pow, AIRC);
-        cam.kick(pow, dir); if (pow >= 3 || e.ctr) { F.hit.value = pow >= 4 ? 1 : 0.55; const q = this.project(e.x, e.y, e.z); F.hitP.value.set(q[0], q[1]); } if (e.ko || e.cine && pow >= 5) { F.flash.value = 0.55; } if (e.ctr) fx.add({ c: C.RING, x: e.x, y: e.y, z: e.z + 0.15, s: 0.15, gs: 0.09, col: [1, 0.45, 0.15], a: 0.9, l: 14, glow: 1, fi: 0 });
+        cam.kick(pow, dir); if (pow >= 3 || e.ctr) { F.hit.value = pow >= 4 ? 1 : 0.55; const q = this.project(e.x, e.y, e.z); F.hitP.value.set(q[0], q[1]); } if (e.ko || e.cine && pow >= 5) { F.flash.value = 0.55 * this.soft; } if (e.ctr) fx.add({ c: C.RING, x: e.x, y: e.y, z: e.z + 0.15, s: 0.15, gs: 0.09, col: [1, 0.45, 0.15], a: 0.9, l: 14, glow: 1, fi: 0 });
         if (st.wet && pow >= 2) for (let i = 0; i < 8 * pow; i++) { const a = Math.random() * 6.3; fx.add({ c: C.DROP, x: e.x, y: e.y, z: e.z + 0.1, vx: Math.cos(a) * 0.03 + dir * 0.02, vy: Math.sin(a) * 0.03 + 0.02, vz: 0.01, g: 0.003, s: 0.008 + Math.random() * 0.012, st: 1, col: [1.3, 1.5, 1.8], a: 0.7, l: 20 }); } if (nm(d).shed) nm(d).shed(fx, e, dir); this.sound('hit', { x: e.x, pow, w: e.wpn, lv: e.lv, ctr: e.ctr, ko: e.ko, by: chars[w].id, on: chars[d].id, thr: e.thr }); if (!e.ko) this.sound('hurt', { x: e.x, id: chars[d].id, pow }); break; }
       case 'block': { const dir = this.sim.S.p[e.who].side; fx.sparks(e.x - dir * 0.18, e.y, e.z + 0.14, -dir, e.wpn ? 1.4 : 0.6, e.wpn ? [0.8, 0.9, 1] : [0.9, 0.85, 0.75]); this.A[e.d].shake = 1; cam.kick(e.pow * 0.45, dir); this.sound('block', { x: e.x, pow: e.pow, w: e.wpn }); break; }
       case 'armor': fx.blow(e.x, e.y, e.z + 0.15, 1, 2, [1, 0.8, 0.45]); this.flash[e.who] = 0.25; cam.kick(1.5); this.sound('block', { x: e.x, pow: 3 }); break;
       case 'land': { const k = e.hard; fx.dust(e.x, e.z, 0, 0.8 + k * 0.7, st.dust ?? [0.5, 0.52, 0.56]); if (st.wet) fx.splash(e.x, e.z, 0.9 + k * 0.7); if (k >= 1) cam.kick(1 + k, 1); if (k >= 2) { fx.add({ c: C.CRACK, x: e.x, y: 0.013, z: e.z, s: 0.75, col: [0.03, 0.03, 0.035], a: 0.85, l: 320, m: 2, rot: Math.random() * 6, fi: 0.004 }); fx.chips(e.x, 0.1, e.z, 0, 12, st.chip ?? [0.45, 0.46, 0.5], 0.03, 0.08); } this.sound('land', { x: e.x, v: 0.6 + k * 0.3, k: st.step }); break; }
       case 'splat': cam.kick(4, e.dir); fx.dust(e.x - e.dir * 0.25, e.z, e.dir, 1.2, st.dust, 1.0); fx.chips(e.x - e.dir * 0.2, e.y, e.z, -e.dir, 14, st.chip ?? [0.45, 0.46, 0.5], 0.03); this.flash[e.who] = 0.4; this.sound('wall', { x: e.x, k: st.wall }); break;
       case 'grab': this.sound('grab', { x: this.sim.S.p[e.who].x }); break; case 'break': fx.blow(e.x, 1.1, e.z + 0.1, 1, 2, [0.8, 0.9, 1]); cam.kick(1.5); this.sound('break', { x: e.x }); break;
-      case 'dash': case 'step': { const f = this.sim.S.p[e.who]; fx.dust(f.x, f.z, e.b ? -f.side : f.side, 0.6, st.dust); if (st.wet) fx.splash(f.x, f.z, 0.5); this.sound('dash', { x: f.x, k: st.step }); break; }
+      case 'dash': case 'step': { const f = this.sim.S.p[e.who]; fx.dust(f.x, f.z, e.b ? -f.side : f.side, 0.6, st.dust); if (st.rain || st.step === 'mud' || st.step === 'wet') fx.splash(f.x, f.z, 0.5); this.sound('dash', { x: f.x, k: st.step }); break; }
       case 'start': { const m = chars[e.who].moves[e.m]; const h = m.hits?.[0]; if (h) this.sound('swing', { x: this.sim.S.p[e.who].x, id: chars[e.who].id, w: h.wpn, pow: h.pow, at: Math.max(0, h.i - 5) / 60, tip: h.at[0] === 'tip' }); if (h && h.pow >= 2 || m.sk || m.thr) this.sound('shout', { x: this.sim.S.p[e.who].x, id: chars[e.who].id, pow: h?.pow ?? 2, at: Math.max(0, (h?.i ?? 10) - 7) / 60, sk: m.sk }); break; }
       case 'gate': { cam.kick(5, e.dir); F.hit.value = 1; this.gate = { ...e, t: this.t }; for (let q = 0; q < 3; q++) fx.chips(e.x + e.dir * 0.45, 0.3 + q * 0.35, e.z, e.dir * (0.6 + q * 0.4), 18, st.chip ?? [0.45, 0.2, 0.12], 0.05, 0.10); fx.dust(e.x, e.z, e.dir, 1.6, st.dust, 0.8); this.sound('wall', { x: e.x, k: 'wood' }); this.sound('crack', { x: e.x, v: 1 }); break; }
-      case 'below': { this.gate = null; for (const a of this.A) a.reset(); for (const t of this.trails) t.clear(); fx.p.length = 0; cam.reset(); F.flash.value = 0.25; const f = this.sim.S.p[e.who]; for (let q = 0; q < 16; q++) fx.add({ c: C.CHIP, x: f.x + (Math.random() - 0.5) * 1.6, y: 3 + Math.random() * 1.6, z: f.z + (Math.random() - 0.5), vy: -0.03, vx: (Math.random() - 0.5) * 0.02, g: 0.004, s: 0.04 + Math.random() * 0.07, col: st.chip ?? [0.45, 0.2, 0.12], a: 1, l: 60, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, fi: 0 }); break; }
+      case 'below': { this.gate = null; for (const a of this.A) a.reset(); for (const t of this.trails) t.clear(); fx.p.length = 0; cam.reset(); F.flash.value = 0.25 * this.soft; const f = this.sim.S.p[e.who]; for (let q = 0; q < 16; q++) fx.add({ c: C.CHIP, x: f.x + (Math.random() - 0.5) * 1.6, y: 3 + Math.random() * 1.6, z: f.z + (Math.random() - 0.5), vy: -0.03, vx: (Math.random() - 0.5) * 0.02, g: 0.004, s: 0.04 + Math.random() * 0.07, col: st.chip ?? [0.45, 0.2, 0.12], a: 1, l: 60, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, fi: 0 }); break; }
       case 'fury': { const f = this.sim.S.p[e.who]; const g = chars[e.who].glow ?? [1, 0.6, 0.2]; fx.add({ c: C.RING, x: f.x, y: 0.9, z: f.z, s: 0.3, gs: 0.10, col: g, a: 0.8, l: 26, glow: 1 }); fx.add({ c: C.GLOW, x: f.x, y: 0.9, z: f.z, s: 1.1, col: g, a: 0.6, l: 30, glow: 1 }); this.sound('fury', { x: f.x, id: chars[e.who].id }); break; }
-      case 'ko': F.flash.value = 0.5; cam.kick(5); this.sound('ko', e); break;
+      case 'ko': F.flash.value = 0.5 * this.soft; cam.kick(5); this.sound('ko', e); break;
       case 'shot': { const d = Math.sign(e.fx) || 1; const f = this.sim.S.p[e.who]; for (let i = 0; i < 6; i++) fx.add({ c: C.SPARK, x: e.x + d * (0.6 + i * 0.5), y: 1.02 + (i % 3 - 1) * 0.05, z: e.z + 0.02, vx: d * 0.30, vz: e.fz * 0.3, d: 0.03, s: 0.03 - (i % 3) * 0.008, st: 26, col: [0.85, 0.95, 1.1], a: 0.8, l: 11 + i, glow: 1, fi: 0 }); fx.add({ c: C.RING, x: e.x + d * 0.5, y: 1.0, z: e.z, s: 0.12, gs: 0.07, col: [0.8, 0.9, 1], a: 0.8, l: 13, glow: 1, fi: 0 }); fx.dust(e.x, e.z, d, 1.6, this.stage.def.dust); if (this.stage.def.wet) for (let i = 0; i < 5; i++) fx.splash(e.x + d * i * 0.55, e.z, 0.7); cam.kick(2.2, d); this.sound('dash', { x: f.x }); this.sound('sw2', { x: f.x }); break; }
-      case 'cine': F.flash.value = 0.7; this.sound('finish', e); break; case 'finstart': { const f = this.sim.S.p[e.who]; fx.add({ c: C.FLARE, x: f.x + f.side * 0.1, y: 1.45, z: f.z + 0.3, s: 0.6, gs: 0.03, col: chars[e.who].glow ?? [1, 0.8, 0.4], a: 1, l: 20, glow: 1 }); this.sound('finready', { x: f.x }); break; }
+      case 'cine': F.flash.value = 0.7 * this.soft; this.sound('finish', e); break; case 'finstart': { const f = this.sim.S.p[e.who]; fx.add({ c: C.FLARE, x: f.x + f.side * 0.1, y: 1.45, z: f.z + 0.3, s: 0.6, gs: 0.03, col: chars[e.who].glow ?? [1, 0.8, 0.4], a: 1, l: 20, glow: 1 }); this.sound('finready', { x: f.x }); break; }
       case 'round': for (const a of this.A) a.reset(); this.cam.reset(); fx.p.length = 0; for (const t of this.trails) t.clear(); this.props.reset(); break;
     }
     this.props.event(e); stage.event(e, this); this.on?.(e);

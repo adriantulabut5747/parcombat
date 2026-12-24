@@ -2,7 +2,7 @@
 import { CH, NCH, ANGLES, basePose, clamp } from './rig.js';
 
 export const K = (t, e, o) => ({ t, e, o: o ?? {} });
-export const FACES = { calm: [1, 0, 0], fierce: [1, 1, 0], shout: [1, 1, 1], strain: [0.75, 1, 0.55], hurt: [0.3, -0.8, 0.85], shut: [0.06, -0.6, 0], pain: [0.06, -1, 1], wide: [1.18, -0.7, 0.6], smile: [0.85, -0.25, 0], sly: [0.6, 0.6, 0], focus: [0.72, 0.7, 0] };
+export const FACES = { calm: [1, 0, 0], fierce: [1, 1, 0], shout: [1, 1, 1], strain: [0.75, 1, 0.55], hurt: [0.3, -0.8, 0.85], shut: [0.06, -0.6, 0], pain: [0.06, -1, 1], wide: [1.18, -0.7, 0.6], smile: [0.92, -0.06, -0.80], glad: [0.10, -0.04, -0.90], sly: [0.62, 0.55, -0.48], focus: [0.72, 0.7, 0] };
 
 const E = {
   lin: (s) => s, io: (s) => s * s * (3 - 2 * s), io5: (s) => s * s * s * (s * (s * 6 - 15) + 10),
@@ -109,15 +109,15 @@ function swing(out, A, B, k) {
 // Smooth hand-over between any two motions: the difference at the change dies away.
 export class Blend {
   constructor() { this.off = new Float64Array(NCH); this.vel = new Float64Array(NCH); this.k = 0; this.last = null; this.prev = null; this.t = 0; this.len = 0; }
-  start(pose, len) { // pose: what the new motion shows now
+  start(pose, len, hard = 0) { // pose: what the new motion shows now; hard: a blow, most of the way at once
     if (!this.last) return; const { off, last, prev } = this;
     for (let i = 0; i < NCH; i++) { let d = last[i] - pose[i]; off[i] = d; this.vel[i] = prev ? clamp(last[i] - prev[i], -0.5, 0.5) : 0; }
     for (const i of ANGLES) { off[i] = ((off[i] % 360) + 540) % 360 - 180; this.vel[i] = prev ? clamp(((last[i] - prev[i]) % 360 + 540) % 360 - 180, -14, 14) : 0; }
-    off[CH.r] = off[CH.r + 1] = 0; this.t = 0; this.len = len;
+    off[CH.r] = off[CH.r + 1] = 0; this.t = 0; this.len = len; this.hard = hard;
   }
   run(pose, dt = 1) {
     if (this.t < this.len) {
-      const T = this.len; const s = this.t / T; const w = 1 - s * s * s * (s * (s * 6 - 15) + 10); const vw = this.t * (1 - s) * (1 - s) * (1 - s);
+      const T = this.len; const s = this.t / T; const w = this.hard ? (1 - s) ** 2.3 : 1 - s * s * s * (s * (s * 6 - 15) + 10); const vw = this.hard ? 0 : this.t * (1 - s) * (1 - s) * (1 - s);
       for (let i = 0; i < NCH; i++) pose[i] += this.off[i] * w + this.vel[i] * vw * 0.6;
       this.t += dt;
     }

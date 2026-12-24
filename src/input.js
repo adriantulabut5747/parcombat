@@ -49,6 +49,7 @@ export class Touch {
   }
   sum() { let m = 0; for (const z of this.f.values()) m |= z.m; const d = m & ~this.input.touch; this.input.touch = m; this.input.lat[0] |= d; if (d && this.vib) navigator.vibrate?.(8); for (const k of ['fast', 'heavy', 'low', 'grab', 'skill', 'finisher']) this.el[k].classList.toggle('on', !!(m & BIT[k])); const p = this.el.pad.children; [[1, B.L], [2, B.R], [3, B.D], [4, B.U], [5, B.V]].forEach(([i, b]) => p[i].classList.toggle('on', !!(m & b))); }
   show(on) { this.live = on; this.root.classList.toggle('show', on || !!this.edit); if (!on) { this.f.clear(); this.input.touch = 0; this.sum(); } }
+  scene(on) { if (on !== this.sc) { this.sc = on; this.root.classList.toggle('scene', on); } } // while a scene plays the buttons step back, but still answer
   hero(id, icon) { this.el.skill.querySelector('span').innerHTML = icon(id); }
   state(cd, fin) { const s = this.el.skill; if (cd !== this.cd) { this.cd = cd; s.style.setProperty('--cd', cd.toFixed(3)); s.classList.toggle('wait', cd > 0); } if (fin !== this.fin) { this.fin = fin; this.el.finisher.classList.toggle('ready', !!fin); } }
   // moving and sizing the buttons by hand: drag one, or two fingers to size it

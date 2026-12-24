@@ -127,9 +127,10 @@ def leather(c, col, grain=0.0065, wear=0.45, seed=2, rough=0.55, crack=0.5, poli
     f1, f2, cid = voronoi(c.P, 1 / grain, seed)
     peb = ss(0.02, 0.35, f2 - f1)
     big = fbm(c.P, 6, 4, seed + 3)
-    cre = 1 - np.abs(fbm(c.P * np.array([1, 1.7, 1]), 15, 4, seed + 4))
-    cr = ss(0.90, 0.995, cre) * crack
-    k = 0.8 + 0.16 * peb + 0.2 * big - 0.42 * cr + (cid - 0.5) * 0.06
+    # creases: short, following one another across the hide, gathered in places
+    q = c.P * np.array([1, 1.9, 1], np.float32); f3, f4, _ = voronoi(q + .010 * np.stack([fbm(q, 24, 3, seed + 4 + i) for i in range(3)], -1), 21, seed + 14)
+    cr = ss(0.10, 0.01, f4 - f3) * ss(-.02, 0.42, fbm(c.P, 5.5, 3, seed + 15)) * crack
+    k = 0.8 + 0.16 * peb + 0.2 * big - 0.30 * cr + (cid - 0.5) * 0.06
     base = shade(col, k)
     rub = ss(0.12, 0.62, fbm(c.P, 9, 5, seed + 8) + big * 0.4) * wear
     warm = np.clip(np.asarray(col) * 1.5 + 0.07, 0, 1)
@@ -262,10 +263,13 @@ def skin(c, col='#e2b48c', blush=None, seed=10, pores=1.0, rough=0.5, freckles=0
         f1, _, cid = voronoi(c.P, 62, seed + 5)
         m.paint(np.asarray(col) * np.array([0.7, 0.5, 0.4]), ss(0.17, 0.08, f1) * (cid > 0.55) * freckles)
     if age:
-        cre = 1 - np.abs(fbm(c.P * np.array([1, 2.6, 1]), 12, 3, seed + 6))
-        w = ss(0.88, 0.99, cre) * age
-        m.tint(np.array([0.72, 0.56, 0.48], np.float32), w)
-        m.h -= w * 0.0016
+        # fine lines that run across, broken up, each fading out at its ends
+        w = np.zeros(c.P.shape[:-1], np.float32)
+        for q, (sp, am) in enumerate(((.021, .55), (.0125, .35))):
+            y = c.P[..., 1] + .016 * fbm(c.P, 7, 3, seed + 6 + q) + .004 * fbm(c.P, 26, 2, seed + 16 + q); t = y / sp; i = np.floor(t); d = np.abs(t - i - .5) * sp; on = ss(.02, .30, fbm(c.P + i[..., None] * np.array([1.7, 0, 2.3], np.float32), 8, 2, seed + 26 + q)); w = np.maximum(w, ss(.0022, .0002, d) * on * am)
+        w = w * age * 2.0
+        m.tint(np.array([0.78, 0.66, 0.60], np.float32), np.clip(w, 0, 1))
+        m.h -= w * 0.0010
         f1, _, cid = voronoi(c.P, 20, seed + 7)
         m.paint(np.asarray(col) * np.array([0.72, 0.55, 0.42]), ss(0.3, 0.16, f1) * (cid > 0.72) * age * 0.6)
     return m
@@ -299,11 +303,17 @@ def feather(c, col, edge=None, seed=12, rough=0.45):
     return M(c, base, barb * 0.0004 + shaft * 0.0018 - split * 0.0008, rough, 0, 0, 0.3)
 
 
+def cracks(P, scale=2.8, seed=0, width=.030, lo=.02, hi=.40):
+    """Real cracks: broken, forking lines that open and close; 0..1."""
+    q = (P * scale).astype(np.float32); q = q + .34 * np.stack([fbm(q + 7 * i, 1.7, 5, seed + i) for i in range(3)], -1)
+    f1, f2, _ = voronoi(q, 1, seed + 4); on = ss(lo, hi, fbm(P, scale * .55, 3, seed + 5)); w = width * (.15 + on) * (.75 + .9 * fbm(P, scale * 9, 2, seed + 6))
+    return (ss(w, w * .2, f2 - f1) * ss(0, .3, on)).astype(np.float32)
+
+
 def stone(c, col='#6d6a64', seed=13, moss=0.0, rough=0.86, chip=1.0, scale=1.0):
     col = rgb(col) if isinstance(col, str) else col
     big = fbm(c.P, 2.2 * scale, 4, seed); mid = fbm(c.P, 11 * scale, 5, seed + 1); fine = fbm(c.P, 90 * scale, 3, seed + 2)
-    f1, f2, _ = voronoi(c.P, 7 * scale, seed + 3)
-    ck = ss(0.045, 0.0, np.abs(fbm(c.P, 2.8 * scale, 5, seed + 4))) * ss(0.0, 0.4, fbm(c.P, 1.7 * scale, 2, seed + 5))
+    ck = cracks(c.P, 2.6 * scale, seed + 4)
     pit = ss(0.35, 0.65, fbm(c.P, 44 * scale, 3, seed + 6)) * chip
     k = 0.94 + big * 0.18 + mid * 0.16 + fine * 0.13 - ck * 0.5 - pit * 0.2
     base = shade(col, k)

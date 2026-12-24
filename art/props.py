@@ -2,6 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from lib.model import *; from lib.gear import *
 from lib.body import box, loft_closed, buckle
+from scipy.ndimage import gaussian_filter1d
 which = sys.argv[1:] or ['log', 'crow', 'trap', 'net', 'netd', 'wall', 'dog', 'hook']
 def out(m, size): m.meta['S'] = {}; m.build(f'{ROOT}/assets/p/{m.name}', size=size, samples=20)
 
@@ -61,10 +62,22 @@ def net(): # opened in the air like a hand
     m = Model('net'); m.bone('net', None, (0, 0, 0))
     def fn(u, v): x, y = u * 2 - 1, v * 2 - 1; r = np.hypot(x, y) / 1.414; k = 1 / max(1e-6, max(abs(x), abs(y))) * np.hypot(x, y); s = .80 * (1 if k == 0 else 1 / k) if max(abs(x), abs(y)) > 1e-6 else .8; return v3(-.34 * r * r + .02 * np.sin(x * 7 + y * 5), y * s, x * s)
     netgrid(m, fn, 9, .0065); out(m, 256)
-def netd(): # thrown over someone: draped from the crown to the knees
-    m = Model('netd'); m.bone('net', None, (0, 0, 0))
-    def fn(u, v): x, y = u * 2 - 1, v * 2 - 1; q = max(abs(x), abs(y)); a = np.arctan2(y, x); t = q * 1.25; R = .30; y_ = R * np.cos(min(t, 1) * PI * .5) if t < 1 else -(t - 1) * 2.6; rr = R * np.sin(min(t, 1) * PI * .5) * 1.06 + max(0, t - 1) * (.10 + .10 * np.sin(a * 4 + 1)); w = 1 + .06 * np.sin(a * 6) * min(1, t); return v3(np.cos(a) * rr * w, 1.50 + y_, np.sin(a) * rr * w)
-    netgrid(m, fn, 9, .0065); out(m, 256)
+def netd(): # thrown over someone: a knotted mesh of diamonds, clinging to head, shoulders and hips, leads swinging at the hem
+    m = Model('netd'); m.bone('net', None, (0, 0, 0)); Y = np.array([1.86, 1.845, 1.79, 1.70, 1.56, 1.42, 1.30, 1.16, 1.02, .88, .72, .56, .46]); Rr = np.array([.045, .12, .225, .295, .325, .295, .245, .285, .275, .255, .290, .350, .400])
+    y = np.linspace(Y[0], Y[-1], 240); r = gaussian_filter1d(np.interp(-y, -Y, Rr), 5); ds = np.hypot(np.gradient(y), np.gradient(r)); tw = np.cumsum(ds / np.maximum(r, .10)) * .92; T_ = np.linspace(0, 1, 240)
+    def S(a, t): yy, rr = np.interp(t, T_, y), np.interp(t, T_, r); rr = rr * (1 + (.075 * np.sin(2 * a + 1 + 3 * yy) + .055 * np.sin(5 * a + 7 * yy) + .03 * np.sin(9 * a - 5 * yy)) * min(1, t * 4)); return v3(np.cos(a) * rr, yy - .055 * np.sin(3 * a + .4) * t ** 2 - .035 * np.sin(7 * a) * t ** 3 - .015 * np.sin(4 * a + yy * 6), np.sin(a) * rr)
+    cord = lambda c: rope(c, '#a98a58', .018, 3); N = 11
+    for i in range(N):
+        for q in (-1, 1): m.add(loft(np.array([S(i / N * TAU + q * float(np.interp(t, T_, tw)), t) for t in np.linspace(0, 1, 40)]), .0062, nu=4, nv=40), cord, 'net', wrap=True, dens=.45, name='cord')
+    for t0, rad in ((0, .011), (1, .0095)): rg = np.array([S(a, t0) for a in np.linspace(0, TAU, 45)]); rg[-1] = rg[0]; m.add(loft_closed(rg, rad, nu=5), cord, 'net', wrap=True, dens=.5, name='rim')
+    for i in range(N): a = i / N * TAU + tw[-1]; m.add(ball(S(a, 1) - v3(0, .014, 0), (.019, .025, .019), 8, 6), lambda c: iron(c, '#5b5d63', .4, .3, 5, .45), 'net', wrap=True, dens=.5, name='lead')
+    # knots where the cords cross
+    for i in range(N):
+        for k in range(1, 40):
+            q = k * PI / N
+            if q < tw[0] or q > tw[-1]: continue
+            t = float(np.interp(q, tw, T_)); m.add(ball(S(i / N * TAU + q, t), .0115, 5, 3), cord, 'net', wrap=True, dens=.25, name='knot')
+    out(m, 512)
 
 def wall():
     m = Model('wall'); rs = np.random.RandomState(4)

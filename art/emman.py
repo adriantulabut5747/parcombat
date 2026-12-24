@@ -18,7 +18,7 @@ def face(c):
     return k
 b.head(face, dens=1.45)
 b.nose(lambda c: skin(c, '#e6ac88', seed=4), r=.026, el=-.17, out=.006)
-b.eyes(az=.40, el=.00, tall=.038, wide=.0185, brow=lambda c: hair(c, rgb('#3a2415'), seed=2), browup=.062, browlen=.080, browr=.0125, browtilt=-.10)
+b.mouth(el=-.46, wide=.032, tall=.020); b.eyes(az=.40, el=.00, tall=.038, wide=.0185, brow=lambda c: hair(c, rgb('#3a2415'), seed=2), browup=.062, browlen=.080, browr=.0125, browtilt=.07)
 b.neck(lambda c: skin(c, SKIN, seed=6), r=.062)
 br = lambda s, l=.030: (lambda c: fur(c, rgb(BEAR), rgb(TIP), l * 1.9, s, .015))
 # --- the bear: skull over his brow, muzzle and teeth over that, cheeks hanging at the sides

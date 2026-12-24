@@ -14,7 +14,7 @@ def face(c):
     return k
 b.head(face, dens=1.35); b.nose(lambda c: skin(c, '#e9a988', seed=4), r=.034, el=-.16, out=.010); b.ears(lambda c: skin(c, '#e6ad8c', seed=5), az=1.55, el=-.12, r=.046)
 gh = lambda s, hi='#f1eee4': (lambda c: hair(c, rgb(GREY), rgb(hi), .0038, s, .62, .024))
-b.eyes(az=.39, el=.00, tall=.034, wide=.0180); b.neck(lambda c: skin(c, SKIN, seed=6, age=.2), r=.060)
+b.mouth(el=-.46, wide=.030, tall=.018); b.eyes(az=.39, el=.00, tall=.034, wide=.0180); b.neck(lambda c: skin(c, SKIN, seed=6, age=.2), r=.060)
 bx = lambda a, e, l=.012: b.onhead(a, e, l)[0]
 for z in (-1, 1):
     k = 'R' if z > 0 else 'L'; m.bone('brow' + k, 'head', bx(z * .40, .22)); lock(m, [bx(z * .16, .19, .010), bx(z * .34, .25, .022), bx(z * .56, .22, .024), bx(z * .72, .13, .020)], [(0, .009), (.4, .018), (1, .002)], [(0, .008), (.4, .013), (1, .001)], gh(10), 'brow' + k, center=hc, nu=9, nv=9, name='brow')

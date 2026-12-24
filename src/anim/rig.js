@@ -138,6 +138,7 @@ export class Rig {
     this.drive = {}; for (const [n, x, y, z, ch, a0, a1] of data.meta?.drive ?? []) this.drive[this.ix[n]] = { ax: [x, y, z], ch, a0: a0 * RAD, d: (a1 - a0) * RAD }; // ribs of an umbrella, a book's covers: turned by one of the six own numbers
     this.hide = {}; for (const [n, ch] of data.meta?.hide ?? []) this.hide[this.ix[n]] = ch;
     this.hold = { R: null, L: null };
+    const M = data.meta?.S; this.headR = M?.headR ?? 0.27; this.headOff = [0.012, M?.headUp ?? 0.21, 0]; this.hc = [0, 9, 0];
     const w = data.meta?.wpn ?? {}; this.wlen = {}; for (const k of ['R', 'L']) if (w[k]) this.wlen[k] = [w[k].y1, ...(w[k].tail ? [w[k].tail] : [])];
   }
 
@@ -164,7 +165,7 @@ export class Rig {
     const with_ = Q.mul(R[C], Q.body(s[9], s[10], s[11]));
     const hd = hw >= 1 ? want : hw <= 0 ? with_ : Q.slerp(with_, want, hw);
     P[N] = V.add(P[C], Q.rot(R[C], this.off[N])); R[N] = Q.slerp(R[C], hd, 0.45);
-    P[HD] = V.add(P[N], Q.rot(R[N], this.off[HD])); R[HD] = hd;
+    P[HD] = V.add(P[N], Q.rot(R[N], this.off[HD])); R[HD] = hd; this.hc = V.add(P[HD], Q.rot(hd, this.headOff));
     const air = s[CH.air];
     const frame = air > 0 ? Q.slerp(turn, R[H], air) : turn;
     const anchor = V.add(P[C], Q.rot(R[C], this.anchor));
@@ -184,12 +185,19 @@ export class Rig {
     this.blink = eye;
     if (f.eR != null) for (const i of [f.eR, f.eL]) this.child(i);
     if (f.bR != null) for (const [i, z] of [[f.bR, 1], [f.bL, -1]]) {
-      this.child(i, Q.axis(1, 0, 0, z * br * 0.42));
+      this.child(i, Q.axis(1, 0, 0, -z * br * 0.42)); // angry: the inner ends go down
       P[i] = V.add(P[i], Q.rot(R[HD], [0, -0.012 * abs(br) - (1 - eye) * 0.012, 0]));
     }
-    if (f.m != null) { this.child(f.m); S[f.m] = max(0.001, s[CH.mouth]); }
+    if (f.m != null) { this.child(f.m); const o = s[CH.mouth]; S[f.m] = max(0.001, abs(o) * 1.5); this.grin = o < 0 ? min(1, -o * 3) : 0; } // below nought: open in a smile
     for (const i of this.rest) if (!this.dyn[i]) { const d = this.drive[i]; this.child(i, d ? Q.axis(...d.ax, d.a0 + d.d * s[CH.x + d.ch]) : undefined); const hd = this.hide[i]; if (hd !== undefined) S[i] = max(0.0001, 1 - s[CH.x + hd]); }
     return this;
+  }
+
+  // These heads are big. A point that would lie inside one is laid on its skin; near the middle it is led round the front, on the arm's own side.
+  clear(p, m, z) {
+    const r = this.headR + m, d = V.sub(p, this.hc), l = V.len(d); if (l > r + 0.09) return p;
+    const s = 0.016, to = r + s * Math.log(1 + Math.exp((l - r) / s)); const b = max(0, 1 - l / r) * r; const e = V.unit([d[0] + b * 0.7, d[1] - b * 0.25, d[2] + b * 0.7 * z]);
+    return V.mad(this.hc, e, to);
   }
 
   armSolve(k, s, frame, anchor, o, hold) {
@@ -201,6 +209,8 @@ export class Rig {
     let wdir = V.unit(Q.rot(frame, [s[cw], s[cw + 1], s[cw + 2]]));
     let target = V.add(anchor, Q.rot(frame, [s[c0] , s[c0 + 1], s[c0 + 2]]));
     const wl = this.wlen?.[k]; if (wl && !hold && (k === 'R' ? s[CH.rk] : s[CH.lk]) > 0.5) { const low = 0.035 - s[CH.y] - target[1]; for (const e of wl) { const m = low / e; if (e > 0 ? wdir[1] < m : wdir[1] > m) { const ny = clamp(m, -0.98, 0.98); const h = sqrt(max(1e-6, 1 - ny * ny)) / (sqrt(wdir[0] * wdir[0] + wdir[2] * wdir[2]) || 1e-3); wdir = [wdir[0] * h, ny, wdir[2] * h]; } } }
+    const own = !hold && !(k === 'R' ? o.grabR && s[CH.gr] : o.grabL && s[CH.gl]); if (own) target = this.clear(target, 0.045, A.z);
+    if (wl && !hold && show > 0.5) for (const e of wl) { const y = clamp(V.dot(V.sub(this.hc, target), wdir), min(0, e), max(0, e)); if (abs(y) > 0.09) { const p = V.mad(target, wdir, y); wdir = V.unit(V.mad(wdir, V.sub(this.clear(p, 0.012, A.z), p), 1 / y)); } }
     // shoulder: rolls forward and up with the reach
     const base = V.add(P[C], Q.rot(R[C], V.add(this.off[ic], this.off[ia])));
     const reach = A.l1 + A.l2;
@@ -220,8 +230,9 @@ export class Rig {
     let pole = V.unit(Q.rot(Q.slerp(frame, R[C], 0.6), [s[cp], s[cp + 1], s[cp + 2]]));
     // wrist: solve once for the hand's turn, then again so the grip lands exactly
     let hq = null; let wrist = target;
-    for (let pass = 0; pass < (gripW ? 3 : 2); pass++) {
+    for (let pass = 0; pass < 3; pass++) {
       this.limb(sh, wrist, A.l1, A.l2, pole, ia, iff, A, false);
+      { const e = this.clear(this.mid, 0.035, A.z), dv = V.sub(e, this.mid), q = V.len(dv); if (q > 0.004) { const u = V.unit(V.sub(this.end, sh)); let sd = V.sub(this.mid, sh); sd = V.unit(V.mad(sd, u, -V.dot(sd, u))); const pu = V.mad(dv, u, -V.dot(dv, u)); pole = V.unit(V.mad(sd, pu, 22)); this.limb(sh, wrist, A.l1, A.l2, pole, ia, iff, A, false); } } // an elbow in the head swings round
       const f = this.fdir;
       // the weapon leads: thumb side along it, knuckles (edge) to the way the forearm points
       let X = V.sub(f, V.mul(wdir, V.dot(f, wdir))); let l = V.len(X);
@@ -236,7 +247,7 @@ export class Rig {
       const go = Q.rot(hq, V.mad(A.gripOff, A.T, 0));
       if (gripW) wrist = V.lerp(target, V.sub(gripW, go), hold.w);
       else if (wk > 0 && slide) wrist = target;
-      if (!gripW) break;
+      if (!gripW) { if (pass || !own) break; const pl = V.add(wrist, Q.rot(hq, V.mul(A.X, 0.055))), e = V.sub(this.clear(pl, 0.028, A.z), pl); if (V.len(e) < 0.002) break; wrist = V.add(wrist, e); } // the palm too stays outside
     }
     P[iff] = this.mid; P[ih] = this.end; R[ih] = hq;
     // half the wrist's twist goes up the forearm

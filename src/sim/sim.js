@@ -153,7 +153,7 @@ export class Sim {
       case A.HURT: if (f.t >= f.stun) { if (f.hk === HK.CR) { this.set(f, A.DOWN); f.stun = 26; f.gk = 0; } else { f.cmb = 0; f.cdmg = 0; const low = f.low; this.set(f, low ? A.CROUCH : A.IDLE); if (low) f.cr = 10; this.freeAct(f, o); } } break;
       case A.BREAK: if (f.t >= f.stun) this.set(f, A.IDLE); break;
       case A.CAUGHT: if (f.t >= f.stun) { f.cmb = 0; f.cdmg = 0; this.set(f, A.IDLE); f.inv = 12; } break;
-      case A.SPLAT: if (f.t >= f.stun) { f.act = A.AIR; f.t = 0; f.hk = HK.CR; f.vx = 0; f.vz = 0; f.vy = 0; f.y = max(f.y, 0.06); f.jug = JUGMAX; } break;
+      case A.SPLAT: if (f.t > 8 && f.y > 0) f.y = max(0, f.y - 0.012); if (f.t >= f.stun) { f.act = A.AIR; f.t = 0; f.hk = HK.CR; f.vx = 0; f.vz = 0; f.vy = 0; f.y = max(f.y, 0.06); f.jug = JUGMAX; } break;
       case A.DOWN: this.down(f, o); break;
       case A.GETUP: this.getup(f, o, c); break;
     }

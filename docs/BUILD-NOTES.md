@@ -40,7 +40,20 @@ search summaries plus general knowledge of the genre; all our numbers are our ow
 - Everything near is one painted atlas with light baked in Cycles. Everything far is one wide painting, rendered once with haze, real leaves and its own light. What moves is drawn live: flames, water, mist, rays, lanterns, crocodiles, falling water.
 - Wet floors get a mirror pass; phones on "low" skip it.
 - The Hush: candles go out one crowd after another in the last round and the moon takes over. The Five Eaves: the bridge gate breaks once per match and the fight goes on at the bank. The Kill Pit: the sun goes, the fires stay. The Gorge Rig: the sun comes up and a rope snaps. The Great Falls: the gates open and evening comes.
-- `STEPS=p python3 art/stage_x.py` redoes only the far painting. `Q=.4` is a fast draft.
+- The far painting is stored bent: the middle, which the fight looks at, gets twice the points (`unbend` in `art/lib/stage.py`, `panUV` in the shaders).
+- The mountains behind the Falls are a real height field: ridged noise, worn by slope, snow where it can lie, walked ray by ray (`art/lib/mountains.py`).
+- The veils of the Hush are thin: in the light bake each side takes over part of the light on its other side (`thin=` in `art/lib/stage.py`), so candles behind them glow through.
+- `STEPS=p python3 art/stage_x.py` redoes only the far painting, `STEPS=n` everything but that. `Q=.4` is a fast draft.
+
+## Bodies, things, sounds
+- In throws and finishers a small shift, worked out while loading, keeps the held fighter's head and body out of the thrower's (`src/view/part.js`).
+- When both pick the same fighter the second one wears other colours: families of colour are swapped in the shader, skin and greys stay.
+- Umbrella, fan, book and every entrance have their own small sounds, timed by the pose itself (`src/view/foley.js`).
+- The heads are big, so arms need care: the skeleton itself keeps hands, elbows and weapons out of the fighter's own head (`clear` in `src/anim/rig.js`). A point near the middle of the head is led round the front. Attack paths are baked from the same skeleton, so after any change there run `node tools/bake.mjs <id>` for all eleven.
+- A mouth below nought is a smile: the shader lifts the corners and flattens the upper lip (`uGrin`). Brows above nought are angry, below are hurt.
+- No motion jumps: every change blends from the pose that is on screen, with its speed. Blows blend hard and fast, a change of side turns the body round instead of flipping it, feet that change their plan step over instead of sliding (`src/view/actor.js`).
+- "Calm" in the settings turns flashes down to a fifth and stops the camera breathing.
+- If the phone takes the graphics away in the middle of a fight, the page loads again and goes back to the same round.
 
 ## Online
 - The room code is five letters without I and O. The channel is `parcombat-CODE`; it only carries greetings, the WebRTC handshake, and buttons when no direct road opens.

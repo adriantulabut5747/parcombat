@@ -22,7 +22,7 @@ def face(c):
     k.paint(rgb('#1a141a'), ss(.012, .0, np.abs(y - edge)) * (1 - msk) * .45)
     return k
 b.head(face, dens=1.35)
-b.eyes(az=.42, el=.01, tall=.041, wide=.019, brow=lambda c: hair(c, rgb('#1d1612'), seed=2), browup=.066, browtilt=-.12, browr=.009)
+b.eyes(az=.42, el=.01, tall=.041, wide=.019, brow=lambda c: hair(c, rgb('#1d1612'), seed=2), browup=.066, browtilt=.06, browr=.009)
 b.neck(lambda c: cloth(c, rgb('#26242c'), seed=8))
 
 # mask wrap: a raised roll of cloth across the nose and round the back, knot and ties

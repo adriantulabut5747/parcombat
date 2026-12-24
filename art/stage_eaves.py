@@ -67,7 +67,6 @@ def boat(x, z, part='boat'):
     for t in (-.45, .35): slab(s, (x + t - .06, W + .17, z - .25), (x + t + .06, W + .20, z + .25), lambda c: wood(c, '#6b4a30', seed=63), 'YZxX', dens=.7, part=part)
     s.add(loft([(x - 1.0, W + .2, z), (x - 1.06, W + .95, z), (x - .92, W + 1.05, z)], .014, nu=6, nv=8), lambda c: wood(c, '#3b2a1f', seed=64), part, wrap=True, dens=.6); lantern(x - .90, W + .80, z, part, .11, .28, 9, mark=False); s.lamp((x - .9, W + .8, z), LAN, 6, .10); s.partinfo[part] = dict(pivot=[x, W, z])
 boat(3.7, -5.2)
-strands(s, -7.1, 4.6, -3.0, 20, 2.9, 1.5, seed=300); strands(s, 7.9, 4.9, -3.4, 14, 2.6, 1.3, seed=340)
 
 # ================= the bank, one body below =================
 B = 'b_set'; BF = 'b_floor'; BC = 'b_cloth'
@@ -87,6 +86,14 @@ for i in range(26): x, z = g.uniform(-6, 6), g.choice([-1, 1]) * g.uniform(1.75,
 def trunk(c):
     b = fbm(np.stack([c.P[..., 0] * 9, c.P[..., 1] * 1.6, c.P[..., 2] * 9], -1), 1, 6, 91, ridged=True); k = plain(c, '#4a3b2b', .9); k.tint((.5 + .9 * b).astype(np.float32), 1); k.h += b * .035; return moss(k, c, .4 * ss(.0, .6, fbm(c.P, 1.4, 4, 92) + .2), 93)
 s.add(loft([(4.55, -.25, -3.05), (4.45, .5, -3.0), (4.70, 1.5, -3.1), (4.35, 2.6, -3.0), (4.7, 4.4, -3.2)], [(0, .46), (.12, .30), (.5, .24), (1, .20)], nu=18, nv=22, power=2.4), trunk, B, wrap=True, dens=.9)
+# the two old willows that lean over the ends of the bridge
+def willow(x, z, sg, seed):
+    q = np.random.default_rng(seed); top = v3(x + sg * .25, 4.35, z + .15)
+    s.add(loft([(x + sg * 1.5, W - .7, z - .7), (x + sg * 1.25, .6, z - .55), (x + sg * .85, 2.3, z - .25), top], [(0, .52), (.12, .36), (.5, .28), (1, .19)], nu=16, nv=20, power=2.4), trunk, 'set', wrap=True, dens=.8)
+    for i in range(7):
+        a = -sg * (.15 + .40 * i) if i < 6 else 0; d = v3(-sg * np.cos(a * .8) * (1 if i < 5 else -1), 0, np.sin(a * 1.7) * .55); L = q.uniform(1.3, 2.1); m = top + d * L * .5 + v3(0, .62 + .1 * (i % 3), 0); e = top + d * L + v3(0, .45, 0); s.add(loft([top - v3(0, .25, 0), m, e], [(0, .12), (.5, .070), (1, .022)], nu=9, nv=9), trunk, 'set', wrap=True, dens=.6)
+        for j in range(5): w = m + (e - m) * (j / 4.0); strands(s, w[0], w[1] + .04, w[2], 2, q.uniform(1.5, 2.8), .16, seed=seed * 10 + i * 7 + j)
+willow(-7.6, -3.7, -1, 31); willow(8.3, -4.0, 1, 34)
 for a, l in ((.4, .8), (1.5, .7), (2.6, .9), (3.6, .6), (5.2, .8)): s.add(loft([(4.55, .18, -3.05), (4.55 + np.cos(a) * l * .5, .10, -3.05 + np.sin(a) * l * .4), (4.55 + np.cos(a) * l, -.06, -3.05 + np.sin(a) * l * .8)], [(0, .15), (1, .035)], nu=9, nv=8), trunk, B, wrap=True, dens=.7)
 strands(s, 4.4, 4.7, -2.95, 30, 2.7, 1.7, BC, 600); strands(s, 1.9, 4.9, -3.2, 10, 1.9, .9, BC, 650)
 for i, (x, z, a, l) in enumerate(((-.9, -1.9, .5, .9), (.4, -2.1, -.3, 1.1), (1.5, -1.8, 1.1, .7))): d = v3(np.cos(a), .03, np.sin(a)) * l / 2; s.add(loft([v3(x, .05, z) - d, v3(x, .06, z) + d], .042, nu=9, nv=3, power=3, capa=.02, capb=.02), lambda c: lacquer(c, 95 + i), B, wrap=True, dens=.8)
@@ -125,7 +132,7 @@ for i in range(9): F.add(box(Place((5.2, .1 - i * .16, -40.3 + i * .32), np.eye(
 for x, z, r, sd in ((-10.5, -40, 2.3, 120), (17.5, -41, 2.5, 130), (-19.5, -47, 2.0, 140)): tower(x, z, -.2, (r, r * .72), 1.9, .4, .8, sd); F.add(box(Place((x, -.75, z), np.eye(3)), (r * 3.2, 1.2, r * 3), 7, 20, 2), lambda c: ashlar(c, '#565a62', .4, .9, 110, joint=.03, moss_=.4), 'x', wrap=True, dens=.4)
 def hillf(P, D): p = P.astype(np.float32); return P + v3(0, 1, 0) * (fbm(p, .045, 6, 7) * 9 + fbm(p, .25, 4, 8) * 1.6)[..., None]
 def woods(c): n = fbm(c.P, .5, 6, 111); k = M(c, shade(rgb('#33473a'), .55 + .9 * (n + .5)), n * .5, .95); return k
-for x, y, z, r in ((-34, -8, -74, (34, 19, 14)), (30, -8, -80, (38, 21, 14)), (-6, -9, -98, (46, 22, 12)), (70, -8, -84, (32, 26, 14)), (-76, -8, -76, (32, 25, 14))): F.add(ball((x, y, z), r, 56, 26, hillf), woods, 'x', wrap=True, dens=.10)
+for x, y, z, r in ((-34, -8, -74, (34, 19, 14)), (30, -8, -80, (38, 21, 14)), (-6, -9, -98, (46, 22, 12)), (70, -8, -84, (32, 26, 14)), (-76, -8, -76, (32, 25, 14)), (-128, -9, -52, (52, 24, 40)), (126, -9, -60, (50, 26, 40)), (-104, -9, -84, (40, 33, 20)), (104, -9, -92, (44, 34, 20))): F.add(ball((x, y, z), r, 56, 26, hillf), woods, 'x', wrap=True, dens=.10)
 gg = np.random.default_rng(12)
 def pine(x, y, z, h, seed):
     F.add(loft([(x, y, z), (x + h * .03, y + h * .55, z), (x, y + h, z)], [(0, h * .035), (1, h * .010)], nu=6, nv=5), lambda c: wood(c, '#33261c', seed=112), 'x', wrap=True, dens=.25)

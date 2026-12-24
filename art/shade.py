@@ -16,14 +16,16 @@ def beak(P, D):
     return P
 def mask(c):
     d = (c.P - hc) / b.R; y, z = d[..., 1], d[..., 2]
-    k = iron(c, '#3a3d45', .7, .16, 3, .36, .9, .9)
+    k = iron(c, '#6b717e', .7, .22, 3, .44, 1.0, .9); br = fbm(np.stack([d[..., 2] * 3, d[..., 1] * 26, d[..., 0] * 3], -1), 1, 4, 8); k.tint((.92 + .17 * (br + .5)).astype(np.float32), 1)      # drawn over with a file, crown to chin
+    k.tint(.52, ss(.55, .95, np.abs(z)) * .9); k.tint(.62, ss(-.45, -.85, y) * .8)
     k.tint(.30, ss(.0, 1, np.exp(-((y - (-.02 + .20 * np.abs(z))) / .09) ** 2) * ss(.78, .5, np.abs(z))) * .85)     # sunk sockets
-    e = y - (.155 + .40 * np.abs(z)); k.over(iron(c, '#5b5f69', .6, .05, 5, .32, .9, .3), ss(.022, .016, np.abs(e)) * ss(.86, .8, np.abs(z)) * (d[..., 0] > 0), .0015)
+    e = y - (.155 + .40 * np.abs(z)); k.over(iron(c, '#a9aeb8', .6, .05, 5, .34, .9, .3), ss(.022, .016, np.abs(e)) * ss(.86, .8, np.abs(z)) * (d[..., 0] > 0), .0015)
     seam(k, np.abs(z) * b.R - .002 + (y > .1) * 9, .0022, .0014, .35)
     for q in (-1, 1):
         seam(k, (y + .62 + .5 * (z * q - .30) ** 1) * b.R * .8 + (z * q < .06) * 9, .002, .0012, .4)
         a = np.hypot(y + .30, z * q - .60) * b.R; k.over(gold(c, seed=6), ss(.0075, .006, a), .002)
     for i in range(3): k.tint(.15, ss(.0035, .0025, np.abs(np.abs(z) * b.R - .050 - i * .012 + .25 * (y + .55) * b.R)) * ss(.09, .07, np.abs(y + .55)) * (d[..., 0] > 0))
+    k.metal *= .62
     return k
 b.head(mask, deform=beak, dens=1.25)
 def eyeglow(c):

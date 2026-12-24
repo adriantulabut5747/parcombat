@@ -11,14 +11,14 @@ def face(c):
     k.tint(np.array([1.0, .72, .62], np.float32), np.exp(-np.hypot(az / .5, (el + .14) / .10) ** 2) * .40); k.paint(rgb('#1d120b'), ss(1.16, 1.24, np.abs(az) + .03 * np.sin(el * 60)) * ss(-.74, -.62, el + .06 * np.sin(np.abs(az) * 14)) * ss(1.0, .9, np.exp(-np.hypot((np.abs(az) - 1.55) / .22, (el + .10) / .24) ** 2) * 1.6)); return k
 b.head(face, dens=1.35); b.nose(lambda c: skin(c, '#eeb48c', seed=4), r=.027, el=-.17, out=.007); b.ears(lambda c: skin(c, '#e8ae86', seed=5), az=1.55, el=-.10, r=.044)
 hr = lambda s, col='#3a2416', hi='#7a5230': (lambda c: hair(c, rgb(col), rgb(hi), .0036, s, .55, .022))
-b.eyes(az=.40, el=.00, tall=.037, wide=.0180, brow=hr(2), browup=.060, browlen=.074, browr=.0110, browtilt=-.08)
+b.mouth(el=-.45, wide=.028, tall=.017); b.eyes(az=.40, el=.00, tall=.037, wide=.0180, brow=hr(2), browup=.060, browlen=.074, browr=.0110, browtilt=.05)
 b.neck(lambda c: skin(c, SKIN, seed=6), r=.056)
 B_ = lambda *q: [b.onhead(a, e, l)[0] for a, e, l in q]
 for z in (-1, 1):
     for i, (a, e, L) in enumerate(((1.25, .10, .30), (1.75, .05, .52), (2.15, -.05, .58))): lock(m, B_((z * a, e, .010), (z * (a + .04), e - L * .5, .020), (z * (a + .02), e - L, .018), (z * (a - .05), e - L - .16, .026)), [(0, .044), (.35, .040), (.75, .018), (1, .002)], [(0, .012), (.5, .013), (1, .001)], hr(14 + i), 'head', center=hc, nu=9, nv=9, dens=.95, name='hair')
 for i, a in enumerate(np.linspace(2.5, TAU - 2.5, 5)): lock(m, B_((a, .0, .010), (a, -.35, .022), (a, -.68, .026), (a, -.90, .040)), [(0, .058), (.45, .050), (.8, .024), (1, .003)], [(0, .012), (.5, .017), (1, .002)], hr(20 + i), 'head', center=hc, nu=9, nv=9, dens=.95, name='nape')
 # --- the hat: dented crown, a wide brim pulled down in front
-Fh = Place(hc + v3(-.006, .078, 0), rot((0, 0, 1), -.10))
+Fh = Place(hc + v3(-.010, .092, 0), rot((0, 0, 1), .01))
 def crown(U, V):
     a = (U - .5) * TAU; y = lerp(.262, .0, V); r = lerp(.198, .272, V ** .75); top = ss(.14, .0, V); P = np.stack([np.cos(a) * r * 1.10, y, np.sin(a) * r * .97], -1); return P
 nu = 40; U, V = np.meshgrid(np.linspace(0, 1, nu + 1), np.r_[0, 0, .05, .12, .25, .45, .7, 1]); rr = np.array([0, .72, .93, 1, 1, 1, 1, 1])[:, None]; P = crown(U, V); P[..., 0] *= rr; P[..., 2] *= rr; P[..., 1] += np.array([.0, .012, .008, 0, 0, 0, 0, 0])[:, None]
@@ -27,7 +27,7 @@ def hatp(c):
     k = leather(c, rgb(HAT), .009, .75, 30, .55, .5); y = (c.P - Fh.o) @ Fh.R[:, 1]; k.tint(np.array([.5, .42, .38], np.float32), ss(.075, .02, y) * .5); f = fbm(c.P, 9, 4, 31); k.paint(rgb('#8a6440'), ss(.12, .30, f) * .35); return grime(k, c, .5, seed=32)
 m.add(Fh(P), hatp, 'head', wrap=True, dens=1.0, name='crown')
 def brimfn(U, V):
-    a = (U - .5) * TAU; r0 = .266; w = .165 + .014 * np.cos(a * 2); r = r0 + w * V; x = np.cos(a) * (r * 1.06); z = np.sin(a) * r; y = -.004 + V * (.070 * np.abs(np.sin(a)) ** 2.2 - .060 * np.clip(np.cos(a), 0, 1) ** 1.5 - .020 * np.clip(-np.cos(a), 0, 1)) + .008 * np.sin(a * 5 + 1) * V; return np.stack([x, y, z], -1)
+    a = (U - .5) * TAU; r0 = .266; w = .165 + .014 * np.cos(a * 2); r = r0 + w * V; x = np.cos(a) * (r * 1.06); z = np.sin(a) * r; y = -.004 + V * (.070 * np.abs(np.sin(a)) ** 2.2 - .040 * np.clip(np.cos(a), 0, 1) ** 1.5 - .020 * np.clip(-np.cos(a), 0, 1)) + .008 * np.sin(a * 5 + 1) * V; return np.stack([x, y, z], -1)
 P, pu, sd = panel(brimfn, 44, 8, .013)
 def brimp(c):
     k = leather(c, rgb(HAT), .009, .75, 33, .55, .5); e = c.h - c.y; stitches(k, c, e - .014, c.x, '#c9a870', .014, .009, .0018); k.tint(.6, ss(.010, .004, e) * .6); k.tint(np.array([.55, .48, .44], np.float32), (1 - c.side if False else c.side) * .5); n = np.hypot(np.cos((c.pu - .5) * TAU - .9), 1) ; k.over(leather(c, rgb('#2a1a10'), .009, .5, 34), ss(.018, .010, np.abs((c.pu - .68) * 2.2 + .015 * np.sin(c.y * 90))) * ss(c.h - .05, c.h - .03, c.y), -.004); return grime(k, c, .5, seed=35)

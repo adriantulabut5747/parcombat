@@ -1,7 +1,7 @@
 // Everything heard: blows, throats, rooms, weather and music in two layers.
 const R = Math.random; const pick = (a) => a[(R() * a.length) | 0]; const cl = (x, a, b) => (x < a ? a : x > b ? b : x);
 export class Sound {
-  constructor() { this.base = ''; this.v = ''; this.ctx = null; this.bank = {}; this.vol = { master: 0.9, sfx: 0.9, voice: 0.85, music: 0.7 }; this.cx = 0; this.song = null; this.want = null; this.last = 0; this.wait = []; this.songs = new Map(); this.lastV = {}; this.lastN = {}; }
+  constructor() { this.base = ''; this.v = ''; this.ctx = null; this.bank = {}; this.vol = { master: 0.9, sfx: 0.9, voice: 0.85, music: 0.7 }; this.cx = 0; this.song = null; this.want = null; this.last = 0; this.wait = []; this.songs = new Map(); this.lastV = {}; this.lastN = {}; this.lite = matchMedia?.('(pointer: coarse)').matches || (navigator.deviceMemory ?? 8) <= 4; }   // on a phone the songs are unpacked at 32 kHz: a third less memory
   // the browser lets sound begin with the first touch or key
   wake() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; } const AC = window.AudioContext ?? window.webkitAudioContext; if (!AC) return; const c = this.ctx = new AC({ latencyHint: 'interactive' });
@@ -42,13 +42,13 @@ export class Sound {
       case 'wall': this.p('wall_' + (o.k === 'wood' ? 'wood' : o.k === 'water' ? 'water' : 'stone'), { x, v: 1 }); this.p('deep', { v: 0.4 }); break; case 'grab': this.p('grab', { x, v: 0.9 }); break; case 'dash': this.p('dash', { x, v: 0.7 }); this.p('st_' + (st[o.k] ?? 'stone') + i3, { x, v: 0.8 }); break; case 'break': this.p('break', { x, v: 1 }); break;
       case 'ko': this.p('ko', { v: 0.95, wet: 0 }); this.dip(2.2); break; case 'finish': this.p('finish', { v: 0.9 }); this.dip(4.5, 0.5); break; case 'finready': this.p('finready', { x, v: 0.8 }); break; case 'fury': this.p('fury', { x, v: 0.75 }); this.say(o.id, 'b1', { x, v: 0.8, at: 0.12 }); break;
       case 'thunder': this.p('thunder' + i2, { v: 0.55 * (o.v ?? 1), at: o.d, rate: 0.85 + R() * 0.3, wet: 0.3 }); break;
-      default: this.p(n, { x, v: o.v ?? 0.85, at: o.at });
+      default: this.p(n, { x, v: o.v ?? 0.85, at: o.at, rate: o.rate });
     }
   }
   dip(sec, to = 0.25) { const c = this.ctx; if (!c) return; const g = this.bus.music.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(this.vol.music * 0.62 * to, t, 0.04); g.setTargetAtTime(this.vol.music * 0.62, t + sec, 0.7); this.mf.frequency.cancelScheduledValues(t); this.mf.frequency.setTargetAtTime(700, t, 0.05); this.mf.frequency.setTargetAtTime(19000, t + sec, 0.6); }
 
   // ---- music
-  async song_(n) { if (!this.songs.has(n)) this.songs.set(n, (async () => { const js = await fetch(`${this.base}assets/snd/m_${n}.json${this.v}`).then((r) => r.json()); const get = (l) => fetch(`${this.base}assets/snd/m_${n}${l}.mp3${this.v}`).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => this.ctx.decodeAudioData(b, ok, no))); const o = { len: js.len, pre: js.pre, a: await get(0), b: null, more: () => (o.bp ??= get(1).then((b) => { o.b = b; }).catch(() => {})) }; return o; })().catch(() => { this.songs.delete(n); return null; })); return this.songs.get(n); }
+  async song_(n) { if (!this.songs.has(n)) this.songs.set(n, (async () => { const js = await fetch(`${this.base}assets/snd/m_${n}.json${this.v}`).then((r) => r.json()); const OC = window.OfflineAudioContext ?? window.webkitOfflineAudioContext; let dc = this.ctx; if (this.lite && OC) { try { dc = new OC(2, 1, 32000); } catch { /* the usual way then */ } } const get = (l) => fetch(`${this.base}assets/snd/m_${n}${l}.mp3${this.v}`).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => dc.decodeAudioData(b, ok, no))); const o = { len: js.len, pre: js.pre, a: await get(0), b: null, more: () => (o.bp ??= get(1).then((b) => { o.b = b; }).catch(() => {})) }; return o; })().catch(() => { this.songs.delete(n); return null; })); return this.songs.get(n); }
   async music(n, last = 0) {
     this.want = [n, last]; const c = this.ctx; if (!c) return; if (this.song?.n === n) { this.lastRound(last); return; } this.stopSong(); if (!n) return; const s = await this.song_(n); if (!s || this.want[0] !== n || this.song?.n === n) return; for (const k of this.songs.keys()) if (k !== n && k !== 'hall') this.songs.delete(k); // one song at a time in memory
     const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(1, c.currentTime, 0.5); const gb = c.createGain(); gb.gain.value = 0; g.connect(this.bus.music); gb.connect(g); this.song = { n, s, g, gb, t: c.currentTime + 0.12, k: 0, src: [], on: true }; if (n !== 'hall') s.more(); this.lastRound(this.want[1]); this.pump();

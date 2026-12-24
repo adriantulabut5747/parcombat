@@ -60,7 +60,7 @@ export function entStep(sim) {
       case ENT.LOG: if (e.t > 80) e.k = 0; break;
       case ENT.TRAP:
         if (e.on === 1) { for (const q of s.p) { const mine = q === f; if (e.t < (mine ? 50 : 14)) continue; if (!hitOK(q) || q.y > 0.05 || q.act === A.CAUGHT || q.act === A.STEPU || q.act === A.STEPD) continue;
-          if (abs(q.x - e.x) < 0.2 && abs(q.z - e.z) < 0.34) { e.on = 2; e.t = 0; e.a = q === f ? 1 : 2; const n = q.cmb; q.cmb++; sim.hurt(q, q === f ? o : f, n > 1 ? 6 : 10, 0); q.net = 0; sim.emit('trap', { who: me, d: sim.ix(q), x: e.x, z: e.z }); if (q.hp <= 0) sim.kill(q, q === f ? o : f, { k: HK.L2, pow: 2 }); else { sim.set(q, A.CAUGHT, 46); q.x = e.x; q.pvx = 0; q.hk = HK.L1; } break; } } if (e.t > 1500) { e.on = 2; e.t = 0; } } else if (e.t > 60) e.k = 0; break;
+          if (abs(q.x - e.x) < 0.2 && abs(q.z - e.z) < 0.34) { e.on = 2; e.t = 0; e.a = q === f ? 1 : 2; const n = q.cmb; q.cmb++; sim.hurt(q, q === f ? o : f, n > 1 ? 6 : 10, 0); q.net = 0; sim.emit('trap', { who: me, d: sim.ix(q), x: e.x, z: e.z }); if (q.hp <= 0) sim.kill(q, q === f ? o : f, { k: HK.L2, pow: 2 }); else { sim.set(q, A.CAUGHT, 46); q.x += (e.x - q.x) * 0.5; q.pvx = 0; q.hk = HK.L1; } break; } } if (e.t > 1500) { e.on = 2; e.t = 0; } } else if (e.t > 60) e.k = 0; break;
       case ENT.NET:
         if (e.on === 1) { e.x += e.vx; e.y -= 0.004; if (e.t > 40 || abs(e.x) > half + 0.6) { e.on = 2; e.t = 0; break; }
           if (abs(e.x - o.x) < 0.42 && abs(e.z - o.z) < 0.62 && hitOK(o)) { e.on = 3; e.t = 0; const g = sim.guard(o, 1); if (g) { sim.set(o, g === 2 ? A.CBLOCK : A.BLOCK, 18); o.pvx = f.side * 0.03; sim.emit('block', { who: me, d: 1 - me, x: o.x, y: 1.1, z: o.z, pow: 1, lv: 1, m: -1 }); } else if (o.act === A.AIR) { o.vy = 0.06; o.vx *= 0.2; o.jug++; } else { o.net = 170; sim.set(o, A.HURT, 24); o.hk = HK.G1; o.low = 0; o.hpow = 1; sim.hurt(o, f, 4, 0); sim.emit('net', { who: me, d: 1 - me, x: o.x, z: o.z }); } } } else if (e.t > 40) e.k = 0; break;
@@ -75,7 +75,7 @@ export function entStep(sim) {
       case ENT.WAVE: {
         const dir = e.vx > 0 ? 1 : -1; if (e.on === 1) { e.x += e.vx; const edge = abs(e.x) > half - 0.35 && e.x * dir > 0; const near = e.a ? 0 : abs(e.x - o.x) < 0.5 && abs(e.z - o.z) < 1.0 && hitOK(o);
           if (near) { const g = o.act === A.AIR ? 0 : sim.guard(o, 1); if (g) { e.a = 2; sim.set(o, g === 2 ? A.CBLOCK : A.BLOCK, 26); o.pvx = dir * 0.16; sim.emit('block', { who: me, d: 1 - me, x: o.x, y: 1, z: o.z, pow: 3, lv: 1, m: -1 }); } else { e.a = 1; sim.emit('wave', { who: me, d: 1 - me, x: o.x, z: o.z }); if (!strike(sim, e, o, f, 16, -1, 0, dir, 0)) { sim.set(o, A.CAUGHT, 200); o.hk = HK.KB; } else e.a = 2; } }
-          if (e.a === 1) { if (o.act === A.CAUGHT) { o.x = e.x + dir * 0.1; o.t = min(o.t, 150); o.y = min(0.5, o.y + 0.04); if (edge) { sim.set(o, A.AIR); o.vx = dir * 0.1; o.vy = 0.04; o.hpow = 2; o.hk = HK.KB; o.jug = max(o.jug, 3); } } else e.a = 2; }
+          if (e.a === 1) { if (o.act === A.CAUGHT) { { const w = e.x + dir * 0.1 - o.x; o.x += w > 0.17 ? 0.17 : w < -0.17 ? -0.17 : w; } o.t = min(o.t, 150); o.y = min(0.5, o.y + 0.04); if (edge) { sim.set(o, A.AIR); o.vx = dir * 0.1; o.vy = 0.04; o.hpow = 2; o.hk = HK.KB; o.jug = max(o.jug, 3); } } else e.a = 2; }
           if (edge || e.t > 95) { e.on = 2; e.t = 0; } } else if (e.t > 50) e.k = 0; break; }
     }
   }

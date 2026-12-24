@@ -23,7 +23,7 @@ export class Camera {
     // springs: lean in on a blow
     const n = 2; for (let i = 0; i < n; i++) { const h = dt / n; this.pv += (-this.push * 0.05 - this.pv * 0.22) * h; this.push += this.pv * h; this.rv += (-this.roll * 0.06 - this.rv * 0.2) * h; this.roll += this.rv * h; } this.sh *= Math.pow(0.86, dt);
     const lim = (o.half ?? 6) - 0.55 * this.d * 0.32; const cx = clamp(this.mx, -Math.max(0.5, lim), Math.max(0.5, lim));
-    const br = Math.sin(t * 0.9) * 0.022 + Math.sin(t * 0.37) * 0.03; const d = this.d * (1 - this.push) ; const an = this.ang + Math.sin(t * 0.31) * 0.012; const s = Math.sin(an), c = Math.cos(an);
+    const still = (this.calm ?? 1) < 1 ? 0.2 : 1; const br = (Math.sin(t * 0.9) * 0.022 + Math.sin(t * 0.37) * 0.03) * still; const d = this.d * (1 - this.push) ; const an = this.ang + Math.sin(t * 0.31) * 0.012 * still; const s = Math.sin(an), c = Math.cos(an);
     let eye = [cx - s * d + br, 1.18 + (this.d - 3.7) * 0.10 + this.y * 0.45 + Math.sin(t * 0.7) * 0.012, this.mz + c * d]; this.lift = lerp(this.lift ?? 0, o.lift ?? 0, sm(0.06)); let at = [cx, 0.95 + (this.d - 3.7) * 0.035 + this.y * 0.5 + this.lift, this.mz]; let fov = 30;
     if (o.shot) { if (this.shotOn !== o.shot.id) { this.shotOn = o.shot.id; } eye = o.shot.eye; at = o.shot.at; fov = o.shot.fov * (asp < 1.6 ? 1.6 / asp : 1); this.blendOut = 1; } else if (this.blendOut > 0) { this.blendOut = 0; this.cut = true; }
     const k = this.sh; const sx = (Math.sin(t * 91) + Math.sin(t * 57 + 1)) * 0.5 * k, sy = (Math.sin(t * 83 + 2) + Math.sin(t * 47)) * 0.5 * k * 1.3;

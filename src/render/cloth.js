@@ -18,6 +18,10 @@ export class Cloth {
   }
 
   reset() { this.first = true; }
+  carry(x0, y0, z0, a0, x1, y1, z1, a1) { // the body was mirrored: the cloth keeps its place on it
+    if (this.first) return; const s = this.rig.size; const q = Q.axis(0, 1, 0, a1 - a0); const o0 = [x0 / s, y0 / s, z0 / s], o1 = [x1 / s, y1 / s, z1 / s]; const m = (p) => V.add(Q.rot(q, V.sub(p, o0)), o1);
+    for (const c of this.ch) for (let i = 0; i < c.n; i++) { c.x[i] = m(c.x[i]); c.o[i] = m(c.o[i]); }
+  }
 
   // px,pz,yaw: where the fighter stands (already turned to face +x); wind: [x,y,z]
   step(px, py, pz, yaw, wind, dt = 1, ground = 0) {

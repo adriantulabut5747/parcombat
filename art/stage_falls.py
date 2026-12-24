@@ -147,12 +147,15 @@ for C_, us, n, hh, sd in ((LEFT, (.44, .90), 46, (2.2, 4.4), 0), (RIGHT, (.10, .
         if C_.wk[int(u * (len(C_.q) - 1))] > .1: continue
         treef(p[0], p[1] - .3, p[2], q.uniform(*hh), i % 5 > 1, sd + i)
 for i in range(18): side = -1 if i % 2 else 1; x = side * q.uniform(11, 25); treef(x, B0 - .4, q.uniform(Z + 9.6, Z + 12), q.uniform(2.2, 4.0), i % 5 > 2, 600 + i)
-def hill(sd): return lambda P, D: P * (.55 + .75 * (.5 + fbm(np.stack([D[..., 0] * 2.4 + sd, D[..., 2] * 2.4, D[..., 1] * .2], -1).astype(np.float32), 1, 7, 15 + sd, ridged=True)))[..., None]
-def snow(c): k = stone(c, '#41505a', seed=151, scale=.05); f = fbm(c.P, .05, 6, 152, ridged=True); k.tint((.6 + .7 * f).astype(np.float32), 1); k.paint(rgb('#eef0ec'), ss(.10, .32, (c.P[..., 1] - 50) / 45 + .55 * fbm(c.P, .06, 5, 150) + (c.N[..., 1] - .42) * 1.1)); k.paint(rgb('#4c5f47'), ss(16, 4, c.P[..., 1] + 9 * fbm(c.P, .06, 4, 153)) * .8); return k
-for i, (x, y, z, r) in enumerate(((-150, -30, -300, (150, 100, 70)), (-30, -34, -380, (170, 112, 70)), (120, -30, -320, (150, 106, 70)), (-330, -30, -240, (140, 90, 90)), (330, -30, -250, (150, 96, 90)))): F.add(ball((x, y, z), r, 190, 90, hill(i), top=0, bot=.62), snow, 'x', wrap=True, dens=.018)
 SUN = unit(v3(.62, .30, -.72)).astype(np.float32)
 def sky(d):
     y = np.clip(d[..., 1:2], 0, 1); m = np.arccos(np.clip(d @ SUN, 0, 1))[..., None]; low = np.array([.92, .80, .58], np.float32); mid = np.array([.42, .60, .66], np.float32); top = np.array([.085, .24, .40], np.float32); a, b = ss(0, .20, y), ss(.10, .62, y); out = (low * (1 - a) + mid * a) * (1 - b) + top * b; out += np.exp(-m * 3.2) * np.array([.55, .38, .18], np.float32); c = clouds(d, 2.0, 11, warp=1.3); c2 = clouds(d + np.array([.03, .02, 0], np.float32), 2.0, 11, warp=1.3); cov = ss(.50, .66, c)[..., None] * ss(.03, .14, y); li = np.clip(.5 + (c - c2)[..., None] * 7, 0, 1); cl = np.array([.50, .55, .60], np.float32) * (1 - li) + np.array([1.30, 1.12, .86], np.float32) * li; return (out * (1 - cov * .92) + cl * cov * .92).astype(np.float32)
-s.sky = sky; s.fog = (lambda d: (np.array([.62, .70, .68], np.float32) + np.exp(-np.arccos(np.clip(d @ SUN, 0, 1)) * 2.4)[..., None] * np.array([.35, .20, .02], np.float32)), 24, .0034)
+# snow mountains behind it all: walked over ray by ray, a gap left for the palace (art/lib/mountains.py)
+from lib.mountains import paint as peaks
+_pk = []
+def withpeaks(d):
+    if not _pk: _pk.append(peaks(s.back, unit(v3(.74, .44, .18)), seed=21, amp=155, W=int(4200 * float(os.environ.get('Q', 1)) ** .5), haze=(.80, .80, .72), air=1500))
+    c, a = _pk[0](d); m = np.arccos(np.clip(d @ SUN, 0, 1))[..., None]; a = a * (np.abs(np.arctan2(d[..., 0], -d[..., 2])) < 1.74)[..., None]; c = c + np.exp(-m * 3.0) * np.array([.34, .24, .12], np.float32); return (sky(d) * (1 - a) + c * a).astype(np.float32)
+s.sky = withpeaks; s.fog = (lambda d: (np.array([.62, .70, .68], np.float32) + np.exp(-np.arccos(np.clip(d @ SUN, 0, 1)) * 2.4)[..., None] * np.array([.35, .20, .02], np.float32)), 24, .0034)
 for nm, C_, xs in (('L', LEFT, (-18.6, -25.4)), ('R', RIGHT, (19.4, 26.6))): print(nm, [(x, [round(float(v), 2) for v in (lambda i: (C_.q[i, 0], C_.tp[i], C_.q[i, 2] - C_.N[i, 2] * 1.5))(int(np.argmin(np.hypot(C_.q[:, 0] - x, (C_.q[:, 2] + 27) * .3))))]) for x in xs])
 if __name__ == "__main__": s.build(farsize=4096)

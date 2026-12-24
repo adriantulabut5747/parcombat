@@ -2,7 +2,7 @@
 import sys, os, json, struct, zlib, time, math
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, map_coordinates
 from .model import Model, ROOT
 from .gear import *
 from .body import *
@@ -29,12 +29,12 @@ def slab(m, lo, hi, paint, sides='xXyYzZ', seg=None, dens=1.0, name='slab', part
 
 
 # ---------- walls and floors ----------
-def ashlar(c, col, row=.34, brick=.66, seed=1, joint=.010, rough=.85, vary=.22, moss_=.0, streak=.35, bulge=.010, chip=1.0):
+def ashlar(c, col, row=.34, brick=.66, seed=1, joint=.010, rough=.85, vary=.22, moss_=.0, streak=.35, bulge=.010, chip=1.0, tex=1.4):
     """Cut stone in courses: every block its own shade, soft worn edges, dark joints, water streaks."""
     wob = fbm(c.P, 3, 3, seed) * .012; y = c.y + wob; r = np.floor(y / row); x = c.x + rnd(r, seed) * brick + wob; i = np.floor(x / brick + (rnd(r, seed + 9) - .5) * .4); bx = x / brick + (rnd(r, seed + 9) - .5) * .4
     long_ = rnd(i * 17 + r * 131, seed + 4); fx = (bx - i) * brick; fy = y - r * row
     d = np.minimum(np.minimum(fx, brick - fx), np.minimum(fy, row - fy)); id_ = i * 57 + r * 113
-    k = stone(c, col, seed=seed, rough=rough, chip=chip, scale=1.4); sh = 1 + (rnd(id_, seed + 1) - .5) * 2 * vary; k.tint(sh.astype(np.float32), 1); w = (rnd(id_, seed + 2) - .5)
+    k = stone(c, col, seed=seed, rough=rough, chip=chip, scale=tex); sh = 1 + (rnd(id_, seed + 1) - .5) * 2 * vary; k.tint(sh.astype(np.float32), 1); w = (rnd(id_, seed + 2) - .5)
     k.col = np.clip(k.col * (1 + w[..., None] * np.array([.12, .02, -.10], np.float32)), 0, 1)
     e = ss(0, .045, d + fbm(c.P, 22, 3, seed + 6) * .012); k.h += e * bulge + (rnd(id_, seed + 3) - .5) * .008
     j = ss(joint * 1.3, joint * .5, d + fbm(c.P, 40, 2, seed + 7) * .004); k.over(M(c, shade(rgb('#2a2723'), 1 + .3 * fbm(c.P, 30, 3, seed + 8)), -.006, .95), j); k.tint(.6, ss(joint * 4, joint, d) * (1 - j) * .6)
@@ -82,13 +82,22 @@ def mudground(c, col='#4a3826', seed=1, wet=.5):
 def drape(fn, nu, nv, t=.012): return panel(fn, nu, nv, t)
 
 
+BEND = 1.3; MIDLAT = .18
+def unbend(back, w, h):
+    """Which way each column and row of the stored far view looks."""
+    l0, l1, a0, a1 = back; u = (np.arange(w) + .5) / w * 2 - 1; lo = np.tan(u * math.atan(l1 * BEND)) / BEND; t0, t1 = math.atan((a0 - MIDLAT) * BEND), math.atan((a1 - MIDLAT) * BEND); v = 1 - (np.arange(h) + .5) / h; return lo.astype(np.float64), (np.tan(t0 + v * (t1 - t0)) / BEND + MIDLAT).astype(np.float64)
+
+def saveback(P, f):
+    """Dark hills and skies break into squares when squeezed: a breath of grain, and more bytes the darker it is."""
+    v = np.clip(P, 0, 1) ** (1 / 2.2); g = np.random.default_rng(1).normal(size=v.shape[:2] + (1,)); v = v + g * .0045; Image.fromarray((np.clip(v, 0, 1) * 255 + .5).astype(np.uint8)).save(f, quality=94 if np.median(v) < .30 else 90, method=5)
+
 class Stage(Model):
     """near: patches (part name in place of a bone); far: patches only the big painting sees."""
     def __init__(s, name, half=6.0, cen=(0, 1.25, 1.2)):
         super().__init__(name); s.half = half; s.cen = cen; s.far = Model(name + '-far'); s.lamps = []; s.partinfo = {}; s.sky = lambda d: np.zeros(d.shape, np.float32); s.world = (.02, .03, .05); s.sun = None; s.fog = None; s.lk = 1.0; s.back = (-1.75, 1.75, -.42, .85); s.farlamps = []; s.lv = []
 
     def add(s, P, paint, part='set', wind=None, **k):
-        p = Model.add(s, P, paint, part, **k); p.windf = wind; return p
+        thin = k.pop('thin', 0); p = Model.add(s, P, paint, part, **k); p.windf = wind; p.thin = thin; return p
 
     def lamp(s, p, col, power, r=.08, far=False): (s.farlamps if far else s.lamps).append((tuple(p), tuple(col), float(power), float(r)))
 
@@ -139,10 +148,12 @@ class Stage(Model):
         bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}); px = np.empty(res * res * 4, np.float32); im.pixels.foreach_get(px); L = px.reshape(res, res, 4)[::-1, :, :3].copy()
         # quiet the grain inside each chart
         size = s.tex['col'].shape[0]; k = res / size; out = L.copy()
-        for (x, y), (w, h) in zip(s.places, s.sizes):
+        for p, (x, y), (w, h) in zip(s.patches, s.places, s.sizes):
             x0, y0, x1, y1 = int(x * k), int(y * k), int(np.ceil((x + w) * k)), int(np.ceil((y + h) * k)); a = L[y0:y1, x0:x1]
             if a.size == 0: continue
-            med = np.percentile(a.sum(-1), 99.7); f = np.minimum(1, med / (a.sum(-1) + 1e-6)); a = a * f[..., None]; b = np.stack([gaussian_filter(a[..., q], 1.3, mode='nearest') for q in range(3)], -1); out[y0:y1, x0:x1] = b
+            med = np.percentile(a.sum(-1), 99.7); f = np.minimum(1, med / (a.sum(-1) + 1e-6)); a = a * f[..., None]; b = np.stack([gaussian_filter(a[..., q], 1.3, mode='nearest') for q in range(3)], -1)
+            if getattr(p, 'thin', 0): b = b * .85 + p.thin * b[:, ::-1] * np.array([1.0, .84, .62], np.float32)      # thin cloth: some of the light on its other side comes through
+            out[y0:y1, x0:x1] = b
             pad = 2; yy0, xx0 = max(0, y0 - pad), max(0, x0 - pad); yy1, xx1 = min(res, y1 + pad), min(res, x1 + pad); iy = np.clip(np.arange(yy0, yy1), y0, y1 - 1); ix = np.clip(np.arange(xx0, xx1), x0, x1 - 1); out[yy0:yy1, xx0:xx1] = out[iy][:, ix]
         s.light = out; s.lk = float(np.percentile(out.max(-1)[out.max(-1) > 0], 99.6)); print(f'   light: brightest {s.lk:.2f}, middle {np.median(out):.3f}')
 
@@ -156,18 +167,28 @@ class Stage(Model):
         near = bpy.data.objects.get('near')
         if env:
             a = shoot(-math.pi, math.pi, -math.pi / 2, math.pi / 2, 256, 128, 64); d = dirs(-math.pi, math.pi, -math.pi / 2, math.pi / 2, 256, 128); E = a[..., :3] + s.sky(d) * (1 - a[..., 3:]); E = np.roll(E, -64, 1); s.envk = float(np.percentile(E.max(-1), 99.5)); s.envim = np.clip(E / s.envk, 0, 1)
-        near and near.__setattr__('hide_render', True); l0, l1, a0, a1 = s.back; H_ = int(path_w * (a1 - a0) / (l1 - l0)); a = shoot(l0, l1, a0, a1, path_w, H_, samples); d = dirs(l0, l1, a0, a1, path_w, H_)
-        # distance, for haze
-        dm = bpy.data.materials.new('dist'); dm.use_nodes = True; nt = dm.node_tree; nt.nodes.clear(); o = nt.nodes.new('ShaderNodeOutputMaterial'); e = nt.nodes.new('ShaderNodeEmission'); cdn = nt.nodes.new('ShaderNodeCameraData'); nt.links.new(cdn.outputs['View Distance'], e.inputs['Strength']); nt.links.new(e.outputs[0], o.inputs[0]); fo = bpy.data.objects.get('far'); fo.data.materials[0] = dm; lv = bpy.data.objects.get('leaves'); lv and lv.data.materials.__setitem__(0, dm); z = shoot(l0, l1, a0, a1, path_w // 2, H_ // 2, 4, False)[..., 0]; z = np.asarray(Image.fromarray(z).resize((path_w, H_), Image.BILINEAR))
-        c = a[..., :3]; al = a[..., 3:]; sky = s.sky(d)
-        if s.fog: fc, k0, k1 = s.fog; f = 1 - np.exp(-np.maximum(z - k0, 0) * k1); f = np.clip(f, 0, .97)[..., None]; hz = fc(d) if callable(fc) else np.asarray(fc, np.float32); c = c * (1 - f) + hz * f * al
-        s.pan = c + sky * (1 - al); s.depth = z
+        near and near.__setattr__('hide_render', True); l0, l1, a0, a1 = s.back
+        fo = bpy.data.objects.get('far'); lv = bpy.data.objects.get('leaves'); m0 = fo.data.materials[0]; m1 = lv and lv.data.materials[0]
+        dm = bpy.data.materials.new('dist'); dm.use_nodes = True; nt = dm.node_tree; nt.nodes.clear(); o = nt.nodes.new('ShaderNodeOutputMaterial'); e = nt.nodes.new('ShaderNodeEmission'); cdn = nt.nodes.new('ShaderNodeCameraData'); nt.links.new(cdn.outputs['View Distance'], e.inputs['Strength']); nt.links.new(e.outputs[0], o.inputs[0])
+        def view(l0, l1, a0, a1, w, hh):
+            fo.data.materials[0] = m0; lv and lv.data.materials.__setitem__(0, m1); a = shoot(l0, l1, a0, a1, w, hh, samples); d = dirs(l0, l1, a0, a1, w, hh)
+            fo.data.materials[0] = dm; lv and lv.data.materials.__setitem__(0, dm); z = shoot(l0, l1, a0, a1, w // 2, hh // 2, 4, False)[..., 0]; z = np.asarray(Image.fromarray(z).resize((w, hh), Image.BILINEAR))      # distance, for haze
+            c = a[..., :3]; al = a[..., 3:]; sky = s.sky(d)
+            if s.fog: fc, k0, k1 = s.fog; f = 1 - np.exp(-np.maximum(z - k0, 0) * k1); f = np.clip(f, 0, .97)[..., None]; hz = fc(d) if callable(fc) else np.asarray(fc, np.float32); c = c * (1 - f) + hz * f * al
+            c = c + sky * (1 - al); return (s.post(c, np.where(al[..., 0] > .5, z, 400.0), d) if getattr(s, 'post', None) else c).astype(np.float32)
+        # the middle, which the fight looks at, gets twice the points: the picture is stored bent (panUV in shaders.js bends it back)
+        W, H_ = path_w, path_w // 2; lo, la = unbend(s.back, W, H_); k = W / 3072
+        def pick(P, box, w, hh): x = (lo - box[0]) / (box[1] - box[0]) * w - .5; y = (box[3] - la) / (box[3] - box[2]) * hh - .5; Y, X = np.meshgrid(y, x, indexing='ij'); return np.stack([map_coordinates(P[..., q], [Y, X], order=3, mode='nearest', prefilter=False) if False else map_coordinates(P[..., q], [Y, X], order=1, mode='nearest') for q in range(3)], -1)
+        w0, h0 = int(2600 * k), int(2600 * k * (a1 - a0) / (l1 - l0)); wide = view(l0, l1, a0, a1, w0, h0); out = pick(wide, (l0, l1, a0, a1), w0, h0)
+        bx = (-.95, .95, -.12, .56); w1, h1 = int(3400 * k), int(3400 * k * (bx[3] - bx[2]) / (bx[1] - bx[0])); mid = view(*bx, w1, h1); mm = pick(mid, bx, w1, h1)
+        f = lambda v, a, b, e: np.clip(np.minimum(v - a, b - v) / e, 0, 1); m = (f(la, bx[2], bx[3], .05)[:, None] * f(lo, bx[0], bx[1], .06)[None])[..., None]; s.pan = np.clip(out * (1 - m) + mm * m, 0, None)
 
     def write(s, res=1536, q=(82, 84)):
         out = f'{ROOT}/assets/s/{s.name}'; os.makedirs(out, exist_ok=True); T = s.tex; n = T['nrm']; l = np.sqrt(n[..., 0] ** 2 + n[..., 1] ** 2 + 1); size = T['col'].shape[0]
         Image.fromarray((np.clip(T['col'], 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}/a_a.webp', quality=q[0], method=5); Image.fromarray((np.clip(np.stack([n[..., 0] / l * .5 + .5, n[..., 1] / l * .5 + .5, T['rough']], -1), 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}/a_n.webp', quality=q[1], method=5)
         L = np.sqrt(np.clip(s.light / s.lk, 0, 1)); r = L.shape[0]; g = np.asarray(Image.fromarray(np.clip(T['glow'], 0, 1)).resize((r, r), Image.BOX)); A = np.where(g > .02, .5 * (1 - g) * .98, 1.0); Image.fromarray((np.concatenate([L, A[..., None]], -1) * 255 + .5).astype(np.uint8)).save(f'{out}/a_l.webp', quality=86, method=5, exact=True)
-        P = s.pan; bk = float(np.percentile(P.max(-1), getattr(s, 'pk', 99.7))); s.bk = max(bk, .05); Image.fromarray((np.clip(P / s.bk, 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8)).save(f'{out}/back.webp', quality=84, method=5); Image.fromarray((s.envim ** (1 / 2.2) * 255 + .5).astype(np.uint8)).save(f'{out}/env.webp', quality=88, method=5)
+        if s.pan is None: j = json.load(open(f'{out}/stage.json')); s.bk, s.envk, s.back = j['bk'], j['envk'], j['back'] # STEPS=n: the far view stays as it was painted
+        else: P = s.pan; bk = float(np.percentile(P.max(-1), getattr(s, 'pk', 99.7))); s.bk = max(bk, .05); saveback(P / s.bk, f'{out}/back.webp'); Image.fromarray((s.envim ** (1 / 2.2) * 255 + .5).astype(np.uint8)).save(f'{out}/env.webp', quality=88, method=5)
         # mesh, sorted by part so each part is one run of triangles
         Tn = np.zeros_like(s.V); S = np.ones(len(s.V)); wind = np.zeros(len(s.V)); parts = {}; tri_patch = s.Vpatch[s.I[:, 0]]
         for i, p in enumerate(s.patches):
@@ -193,7 +214,7 @@ class Stage(Model):
         if only:
             f = s.far
             for p in f.patches: f.bi = {'x': 0}; p.bone = 'x'
-            Model.mesh(f); f.pack(int(farsize * (1 if q >= 1 else .5))); Model.paint(f, int(farsize * (1 if q >= 1 else .5))); keep, s.patches = s.patches, []; s.pano(int((pano or 3072) * (1 if q >= 1 else .5)), max(6, int(48 * q)), env=False); out = f'{ROOT}/assets/s/{s.name}'; P = s.pan; s.bk = max(float(np.percentile(P.max(-1), getattr(s, 'pk', 99.7))), .05); Image.fromarray((np.clip(P / s.bk, 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8)).save(os.environ.get('OUT') or f'{out}/back.webp', quality=84, method=5)
+            Model.mesh(f); f.pack(int(farsize * (1 if q >= 1 else .5))); Model.paint(f, int(farsize * (1 if q >= 1 else .5))); keep, s.patches = s.patches, []; s.pano(int((pano or 3072) * (1 if q >= 1 else .5)), max(6, int(48 * q)), env=False); out = f'{ROOT}/assets/s/{s.name}'; P = s.pan; s.bk = max(float(np.percentile(P.max(-1), getattr(s, 'pk', 99.7))), .05); saveback(P / s.bk, os.environ.get('OUT') or f'{out}/back.webp')
             if not os.environ.get('OUT'): j = json.load(open(f'{out}/stage.json')); j['bk'] = s.bk; json.dump(j, open(f'{out}/stage.json', 'w'))
             print('   far view only,', len(s.lv) and sum(len(a) for a, _, _ in s.lv), f'leaves, {time.time() - t:.0f}s'); return
         size = int(size * (1 if q >= 1 else .5)); s.mesh(); s.pack(size); Model.paint(s, size)
@@ -201,7 +222,7 @@ class Stage(Model):
             f = s.far
             for p in f.patches: f.bi = {'x': 0}; p.bone = 'x'
             Model.mesh(f); f.pack(int(farsize * (1 if q >= 1 else .5))); Model.paint(f, int(farsize * (1 if q >= 1 else .5)))
-        t1 = time.time(); s.bake(int(res * (1 if q >= 1 else .5)), int((samples or 96) * q) or 8); t2 = time.time(); s.pano(int((pano or 3072) * (1 if q >= 1 else .5)), max(6, int(48 * q))); t3 = time.time(); s.write(); print(f'   painted {t1 - t:.0f}s, light {t2 - t1:.0f}s, far view {t3 - t2:.0f}s')
+        t1 = time.time(); s.bake(int(res * (1 if q >= 1 else .5)), int((samples or 96) * q) or 8); t2 = time.time(); s.pan = None; near = os.environ.get('STEPS') == 'n'; near or s.pano(int((pano or 3072) * (1 if q >= 1 else .5)), max(6, int(48 * q))); t3 = time.time(); s.write(); print(f'   painted {t1 - t:.0f}s, light {t2 - t1:.0f}s, far view {t3 - t2:.0f}s')
 
 
 # ---------- sky helpers: d is a field of directions ----------

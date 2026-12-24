@@ -62,6 +62,10 @@ def swing(i, x, y, z, w, rope_l=5.0):
     for yy in (.45, .85): ropeline((x - w / 2, y + yy, z - .35), (x + w / 2, y + yy, z - .35), .10, .013, pt, 6, .5, 102 + i)
     s.partinfo[pt] = dict(pivot=[x, y + rope_l, z])
 swing(0, -6.6, .35, -5.6, 2.3); swing(1, -.6, -.10, -6.6, 2.5); swing(2, 5.9, .75, -6.0, 2.2)
+# the hawser they all hang from, a block at each place; the pennants' line is tied up to the crane's arm
+s.add(loft([(-17, 8.2, -4.6), (-11, 6.4, -5.1), (-6.6, 5.40, -5.6), (-.6, 4.95, -6.6), (5.9, 5.80, -6.0), (11, 6.9, -5.3), (17, 8.6, -4.8)], .042, nu=8, nv=70), lambda c: rope(c, '#8f7550', .05, 107), wrap=True, dens=.5)
+for x, y, z in ((-6.6, 5.38, -5.6), (-.6, 4.93, -6.6), (5.9, 5.78, -6.0)): wheel(x, y - .06, z + .06, .12, sp=4); s.add(box(Place((x, y - .02, z + .02), np.eye(3)), (.10, .34, .16), 5, 14), lambda c: wood(c, '#5e452e', seed=108), wrap=True, dens=.6)
+ropeline((0, 3.55, -2.9), (0, 4.50, -3.66), 0, .016, seed=62, n=4); tie((0, 4.49, -3.65), .125, 4, 'x', seed=63)
 s.add(ball((-.95, .10, -6.55), (.16, .16, .16), 14, 10), lambda c: rope(c, ROPE, .05, 103), 'sw1', wrap=True, dens=.6); crate(-.1, -.07, -6.6, .42, .36, .40, 'sw1', 104, .3); crate(6.3, .78, -6.0, .5, .42, .45, 'sw2', 106, -.2)
 # ---------- lanterns on the posts
 s.meta['lan'] = []
@@ -96,8 +100,8 @@ F = s.far; q = np.random.default_rng(21); DN = v3(0, 0, 0)
 def strata(c, col='#8a6f5c', seed=200):
     y = c.P[..., 1] + 1.4 * fbm(c.P, .10, 4, seed); l = np.sin(y * 1.9) * .5 + np.sin(y * 4.7 + 1) * .3 + np.sin(y * 11) * .15; k = stone(c, col, seed=seed, scale=.35, rough=.95); k.tint((.86 + .22 * l).astype(np.float32), 1); f = fbm(np.stack([c.P[..., 0] * .8, c.P[..., 1] * .16, c.P[..., 2] * .8], -1), 1, 6, seed + 1, ridged=True); k.tint((.55 + .75 * f).astype(np.float32), 1); k.h += l * .12 + f * .5; gr = ss(.55, .85, c.N[..., 1] + .35 * fbm(c.P, .35, 4, seed + 2)); k.over(M(c, shade(rgb('#5d6a45'), .6 + .9 * (.5 + fbm(c.P, 1.5, 4, seed + 3))), .1, .95), gr); return k
 def cliff(P, D): p = P.astype(np.float32); led = np.round(p[..., 1] / 3.4) * 3.4 - p[..., 1]; n = fbm(np.stack([p[..., 0] * .10, p[..., 1] * .03, p[..., 2] * .10], -1), 1, 6, 8, ridged=True); return P + v3(1, 0, 1) * D * ((n - .4) * 6 + led * .35 + fbm(p, .4, 4, 9) * .9)[..., None]
-CL = [(-27, -10, -30, 13, 26), (28, -12, -32, 14, 27), (-38, -8, -58, 18, 30), (40, -9, -62, 20, 32), (-17, -18, -62, 9, 27), (17, -20, -78, 10, 30), (-52, -6, -92, 26, 34), (56, -8, -98, 28, 36), (-9, -24, -112, 13, 32), (26, -22, -124, 16, 36), (-34, -20, -135, 20, 40)]
-for i, (x, y, z, r, h) in enumerate(CL): F.add(loft([(x, y - h * .8, z), (x, y, z), (x + r * .08, y + h * .45, z), (x + r * .12, y + h * .56, z)], [(0, r * 1.25), (.55, r), (.93, r * .82), (1, r * .3)], nu=44, nv=34, power=2.8) if False else ball((x, y, z), (r, h * .62, r * .9), 44, 34, cliff), (lambda i: lambda c: strata(c, ['#8f715b', '#85705f', '#7d6c60'][i % 3], 200 + i * 5))(i), 'x', wrap=True, dens=(.18 if i < 2 else .10 if i < 6 else .05))
+CL = [(-27, -10, -30, 13, 26), (28, -12, -32, 14, 27), (-38, -8, -58, 18, 30), (40, -9, -62, 20, 32), (-17, -18, -62, 9, 27), (17, -20, -78, 10, 30), (-62, -9, -36, 24, 32), (66, -11, -40, 25, 34), (-84, -8, -74, 30, 36), (92, -9, -80, 32, 40), (-52, -6, -92, 26, 34), (56, -8, -98, 28, 36), (-9, -24, -112, 13, 32), (26, -22, -124, 16, 36), (-34, -20, -135, 20, 40)]
+for i, (x, y, z, r, h) in enumerate(CL): F.add(loft([(x, y - h * .8, z), (x, y, z), (x + r * .08, y + h * .45, z), (x + r * .12, y + h * .56, z)], [(0, r * 1.25), (.55, r), (.93, r * .82), (1, r * .3)], nu=44, nv=34, power=2.8) if False else ball((x, y, z), (r, h * .62, r * .9), 44, 34, cliff), (lambda i: lambda c: strata(c, ['#8f715b', '#85705f', '#7d6c60'][i % 3], 200 + i * 5))(i), 'x', wrap=True, dens=(.26 if i < 2 else .14 if i < 6 else .07 if i < 8 else .05))
 def frame(x, z, h, w, y0, seed):       # timber towers with lamps
     b = lambda p, r, t=.30: beam(p, r, t, part='x', seed=seed, m=F, dens=.22, ends=False, col='#7a6046')
     for sx in (-1, 1):
@@ -113,8 +117,8 @@ def cable(a, b, sag, r=.07, hang=0, seed=1):
         for sx in (-1, 1): F.add(loft([p + v3(sx * w * .3, 0, 0), p + v3(sx * w, -l, 0)], .045, nu=4, nv=2), lambda c: rope(c, '#7d684c', .2), 'x', wrap=True, dens=.15)
         F.add(box(Place(p + v3(0, -l, 0), np.eye(3)), (w * 2.2, .20, 1.3), 5, 14), lambda c: planks(c, '#8a6b4a', .3, seed + j), 'x', wrap=True, dens=.3)
 cable((-12.5, 7.6, -24), (13.5, 9.4, -27), 3.0, .07, 4, 300); cable((-22, 6, -30), (-12.5, 7.6, -24), 1.2); cable((13.5, 9.4, -27), (23, 8, -32), 1.0); cable((-5.5, 5.6, -52), (9, 6.6, -58), 2.0, .09, 3, 310); cable((-20, 7, -60), (-5.5, 5.6, -52), 1.5, .09)
-for i in range(30): k = CL[i % 6]; a = q.uniform(0, PI); x, z = k[0] + np.cos(a) * k[3] * .5 * q.uniform(.3, 1), k[2] + np.sin(a) * k[3] * .45; y = k[1] + k[4] * .60; h = q.uniform(2.5, 5); F.add(loft([(x, y, z), (x, y + h, z)], [(0, h * .035), (1, .01)], nu=6, nv=4), lambda c: plain(c, '#4a3b2c', .9), 'x', wrap=True, dens=.12); [s.leaf((x, y + h * (.18 + j * .13), z), (h * .24 * (1.0 - j * .13), h * .07, h * .24 * (1.0 - j * .13)), 420, h * .034, ['#4d6142', '#64764a', '#3d5238'], i * 11 + j, 'needle', gap=.2, up=.7) for j in range(7)]
-for i in range(26): k = CL[i % 4]; a = q.uniform(.2, PI - .2); s.leaf((k[0] + np.cos(a) * k[3] * .86, k[1] + k[4] * q.uniform(.1, .5), k[2] + np.sin(a) * k[3] * .80), (1.5, 1.0, 1.2), 900, .15, ['#5f7340', '#7b8a4a', '#8d8140'], 900 + i, gap=.4)
+for i in range(84): k = CL[i % 8]; a = q.uniform(0, PI); x, z = k[0] + np.cos(a) * k[3] * .5 * q.uniform(.3, 1), k[2] + np.sin(a) * k[3] * .45; y = k[1] + k[4] * .60; h = q.uniform(2.5, 5); F.add(loft([(x, y, z), (x, y + h, z)], [(0, h * .035), (1, .01)], nu=6, nv=4), lambda c: plain(c, '#4a3b2c', .9), 'x', wrap=True, dens=.12); [s.leaf((x, y + h * (.18 + j * .13), z), (h * .24 * (1.0 - j * .13), h * .07, h * .24 * (1.0 - j * .13)), 420, h * .034, ['#4d6142', '#64764a', '#3d5238'], i * 11 + j, 'needle', gap=.2, up=.7) for j in range(7)]
+for i in range(96): k = CL[i % 6]; a = q.uniform(.1, PI - .1); s.leaf((k[0] + np.cos(a) * k[3] * .86, k[1] + k[4] * q.uniform(.1, .5), k[2] + np.sin(a) * k[3] * .80), (q.uniform(1.0, 2.4), q.uniform(.6, 1.2), 1.4), 900, .13, [['#5f7340', '#7b8a4a', '#8d8140'], ['#4d6142', '#5d7446', '#6e7c3f'], ['#8d6a35', '#a3823f', '#6e6a36']][i % 3], 900 + i, gap=.4)
 SUN = unit(v3(-.30, .060, -1)).astype(np.float32)
 def sky(d):
     y = np.clip(d[..., 1:2], -.2, 1); m = np.clip(d @ SUN, 0, 1)[..., None]; an = np.arccos(np.clip(m, 0, 1)); low = np.array([1.05, .56, .30], np.float32); mid = np.array([.58, .50, .42], np.float32); top = np.array([.12, .235, .33], np.float32); t1 = ss(0, .22, y); t2 = ss(.12, .62, y); out = low * (1 - t1) + mid * t1; out = out * (1 - t2) + top * t2; out = out * (.72 + .55 * np.exp(-an * 2.2))
@@ -124,4 +128,4 @@ def haze(d):
     w = np.exp(-2.6 * np.arccos(np.clip(d @ SUN, 0, 1)))[..., None]; return (np.array([.27, .335, .355], np.float32) * (1 - w) + np.array([1.02, .60, .36], np.float32) * w) * (1 - .25 * ss(.0, .5, d[..., 1]))[..., None]
 s.fog = (haze, 14, .0115)
 for x, y, z in ((-20, 26, -10), (26, 22, -14)): s.lamp((x, y, z), (.62, .74, .95), 5200, 4, far=True)
-if __name__ == '__main__': s.build()
+if __name__ == '__main__': s.build(farsize=3072)
