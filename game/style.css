@@ -147,3 +147,6 @@ h1,h2,h3,.d{font-family:Parcombat,"Parcombat Text",serif;font-weight:400;margin:
 @media (max-height:520px){.slim{padding:.7rem 1rem!important}.slim .hint{margin:0 0 .2rem;font-size:.72rem}.slim .opt{padding:.28rem .3rem;font-size:.82rem;min-height:0}.slim .row{margin-top:.3rem}}
 @media (max-height:560px){.ann{font-size:3rem;top:6rem}}
 .who1 h2{white-space:nowrap}.who1 h2.long{font-size:2.15rem;line-height:1.35}.sel h1{font-size:1.38rem}
+.vsw{transition:opacity .3s}.sel:not(.duel) .vsw{opacity:0}
+@media (max-aspect-ratio:2/1){.nm{font-size:1.04rem;letter-spacing:.05em}.nm small{display:block;margin:-.1rem 0 0;line-height:1}}
+@media (min-aspect-ratio:23/10){.who1{top:17%}.tile{width:min(4.5rem,7.9vw)}}

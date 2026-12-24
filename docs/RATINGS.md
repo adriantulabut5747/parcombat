@@ -46,3 +46,13 @@ Scored from nothing each round with the rules of the Parcade `rate` skill: whole
 | Eleven fighters, look; six stages; endings; versus pictures; bots; balance | 9 each | – | – | 9 each |
 | Smoothness (measured, no phone) | – | cloth and hair took half of all the script's time | rewritten with the same maths: 7.5 → 3.8 ms a step on a processor slowed five times | no score |
 | Sound, music, live page, real room service | no score | see round 1 | – | no score |
+
+## Round 4 (version 17, judged again from nothing)
+| What | Score before | Worst thing seen | What was done | Score after |
+|---|---|---|---|---|
+| Finishers' camera | 8.5 | King Henry's crown and William's hair cut by the upper edge | the camera knows how tall each head really is, tilts, then opens a little | 9 |
+| Bodies | 8.5 | one on the floor lay inside the other's legs, worst under the winner's pose (5.9 % of frames deeper than 7 cm) | the body slides out by the shortest way | 9 (3.0 % left, short moments, mostly the striking limb itself) |
+| Contact in juggles, Vanish | 8.5 | the trident's head was past a body close by; Shade's blade came two frames after the hit | body is caught on the blade; strike on time | 9 (middle 0 cm, 95 % under 16 cm) |
+| Interface | 8.5 | on 16:9 the King's name ran into the round marks; on very wide phones a bar under the portraits; "VS" over the only fighter | fixed on five screen sizes | 9 |
+| Balance | 9 | Sniper against William 70 : 30 | William's heavy steps through a poke | 9 (26,400 fights: all 47 to 52 %, no pair beyond 65 : 35) |
+| Everything else in the list | 9 each | – | – | 9 each; sound, music, real phones, live page, real room service: no score, see round 1 |

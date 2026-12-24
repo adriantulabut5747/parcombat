@@ -29,9 +29,9 @@ export function select(app, o) {
   const mark = () => tiles.forEach((t) => { t.classList.toggle('p1', (turn > 0 || set[0]) && cur[0] === t.dataset.id); t.classList.toggle('p2', set[1] && cur[1] === t.dataset.id); });
   function show(i, id) { cur[i] = id; info(i, id); app.show.set(i, ALL[id], i && id === cur[0] ? 1 : 0, { x: both ? (i ? 0.74 : -0.62) : 0.72, side: i ? -1 : 1, act: A.INTRO, at: app.introAt(id) }); }
   function choose(id) { if (cur[turn] !== id || !app.show.s[turn]) show(turn, id); set[turn] = true; app.snd.ui('ok'); app.snd.voice(id)?.then?.(() => app.snd.say(id, 'b0', { v: 0.8, force: 1 })); app.show.play(turn, A.WIN); if (turn === 0) { app.save.hero = id; app.keep(); }
-    if (both && turn === 0) { turn = 1; h.textContent = two ? 'Player two' : o.mode === 'train' ? 'Choose a partner' : 'Choose your opponent'; mark(); W[1].style.display = ''; let q = cur[1]; if (q === id && ORDER.length > 1) q = ORDER.find((x) => x !== id); app.focus.to(tiles[ORDER.indexOf(q)]); show(1, q); return; }
+    if (both && turn === 0) { turn = 1; h.textContent = two ? 'Player two' : o.mode === 'train' ? 'Choose a partner' : 'Choose your opponent'; mark(); r.classList.add('duel'); W[1].style.display = ''; let q = cur[1]; if (q === id && ORDER.length > 1) q = ORDER.find((x) => x !== id); app.focus.to(tiles[ORDER.indexOf(q)]); show(1, q); return; }
     mark(); st.p = [...cur]; r.style.pointerEvents = 'none'; setTimeout(() => app.picked(o, [...cur]), 620); }
-  function back() { if (turn === 1) { turn = 0; set[0] = false; app.show.set(1, null); W[1].style.display = 'none'; h.textContent = ttl; mark(); app.focus.to(tiles[ORDER.indexOf(cur[0])]); return; } app.go(o.mode === 'online' ? 'online' : 'home'); }
+  function back() { if (turn === 1) { turn = 0; set[0] = false; app.show.set(1, null); r.classList.remove('duel'); W[1].style.display = 'none'; h.textContent = ttl; mark(); app.focus.to(tiles[ORDER.indexOf(cur[0])]); return; } app.go(o.mode === 'online' ? 'online' : 'home'); }
   app.show.shift = 0; app.show.cam = both ? { eye: [0, 0.98, 5.35], at: [0, 0.70, 0], fov: 30 } : { eye: [0.12, 1.02, 4.7], at: [0.12, 0.70, 0], fov: 30 }; app.show.set(1, null); W[1].style.display = 'none'; return { root: r, first: tiles[Math.max(0, ORDER.indexOf(cur[0]))], back, music: 'hall', after: () => show(0, cur[0]) };
 }
 
