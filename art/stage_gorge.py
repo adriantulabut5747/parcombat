@@ -58,7 +58,7 @@ def swing(i, x, y, z, w, rope_l=5.0):
     for j in range(n): xx = x - w / 2 + (j + .5) * w / n; s.add(box(Place((xx, y + g.uniform(-.008, .008), z + g.uniform(-.03, .03)), rot((0, 1, 0), g.uniform(-.03, .03))), (w / n * .90, .045, .92), 4, 14, 2), (lambda j: lambda c: (lambda k: (k.tint(float(.72 + .5 * rnd(j + i * 9, 5)), 1), k)[1])(wood(c, '#97795a', seed=j % 7)))(j), pt, wrap=True, dens=.6)
     for zz in (-.36, .36): beam((x - w / 2 - .12, y - .07, z + zz), (x + w / 2 + .12, y - .07, z + zz), .075, part=pt, seed=100 + i, dens=.6)
     for sx in (-1, 1):
-        for zz in (-.36, .36): s.add(loft([(x + sx * w / 2, y - .1, z + zz), (x + sx * w / 2 * .99, y + 1.2, z + zz * .8), (x + sx * w / 2 * .96, y + rope_l, z)], .017, nu=6, nv=8), lambda c: rope(c, ROPE, .024, 101), pt, wrap=True, dens=.4)
+        for zz in (-.36, .36): s.add(loft([(x + sx * w / 2, y - .1, z + zz), (x + sx * w / 2 * .97, y + 1.0, z + zz * .82), (x + sx * w / 2 * .34, y + rope_l * .72, z + zz * .26), (x + sx * .03, y + rope_l - .10, z)], .017, nu=6, nv=8), lambda c: rope(c, ROPE, .024, 101), pt, wrap=True, dens=.4)
     for yy in (.45, .85): ropeline((x - w / 2, y + yy, z - .35), (x + w / 2, y + yy, z - .35), .10, .013, pt, 6, .5, 102 + i)
     s.partinfo[pt] = dict(pivot=[x, y + rope_l, z])
 swing(0, -6.6, .35, -5.6, 2.3); swing(1, -.6, -.10, -6.6, 2.5); swing(2, 5.9, .75, -6.0, 2.2)
@@ -97,11 +97,6 @@ for sg in (-1, 1):
 
 # ================= far: the gorge at first light =================
 F = s.far; q = np.random.default_rng(21); DN = v3(0, 0, 0)
-def strata(c, col='#8a6f5c', seed=200):
-    y = c.P[..., 1] + 1.4 * fbm(c.P, .10, 4, seed); l = np.sin(y * 1.9) * .5 + np.sin(y * 4.7 + 1) * .3 + np.sin(y * 11) * .15; k = stone(c, col, seed=seed, scale=.35, rough=.95); k.tint((.86 + .22 * l).astype(np.float32), 1); f = fbm(np.stack([c.P[..., 0] * .8, c.P[..., 1] * .16, c.P[..., 2] * .8], -1), 1, 6, seed + 1, ridged=True); k.tint((.55 + .75 * f).astype(np.float32), 1); k.h += l * .12 + f * .5; gr = ss(.55, .85, c.N[..., 1] + .35 * fbm(c.P, .35, 4, seed + 2)); k.over(M(c, shade(rgb('#5d6a45'), .6 + .9 * (.5 + fbm(c.P, 1.5, 4, seed + 3))), .1, .95), gr); return k
-def cliff(P, D): p = P.astype(np.float32); led = np.round(p[..., 1] / 3.4) * 3.4 - p[..., 1]; n = fbm(np.stack([p[..., 0] * .10, p[..., 1] * .03, p[..., 2] * .10], -1), 1, 6, 8, ridged=True); return P + v3(1, 0, 1) * D * ((n - .4) * 6 + led * .35 + fbm(p, .4, 4, 9) * .9)[..., None]
-CL = [(-27, -10, -30, 13, 26), (28, -12, -32, 14, 27), (-38, -8, -58, 18, 30), (40, -9, -62, 20, 32), (-17, -18, -62, 9, 27), (17, -20, -78, 10, 30), (-62, -9, -36, 24, 32), (66, -11, -40, 25, 34), (-84, -8, -74, 30, 36), (92, -9, -80, 32, 40), (-52, -6, -92, 26, 34), (56, -8, -98, 28, 36), (-9, -24, -112, 13, 32), (26, -22, -124, 16, 36), (-34, -20, -135, 20, 40)]
-for i, (x, y, z, r, h) in enumerate(CL): F.add(loft([(x, y - h * .8, z), (x, y, z), (x + r * .08, y + h * .45, z), (x + r * .12, y + h * .56, z)], [(0, r * 1.25), (.55, r), (.93, r * .82), (1, r * .3)], nu=44, nv=34, power=2.8) if False else ball((x, y, z), (r, h * .62, r * .9), 44, 34, cliff), (lambda i: lambda c: strata(c, ['#8f715b', '#85705f', '#7d6c60'][i % 3], 200 + i * 5))(i), 'x', wrap=True, dens=(.26 if i < 2 else .14 if i < 6 else .07 if i < 8 else .05))
 def frame(x, z, h, w, y0, seed):       # timber towers with lamps
     b = lambda p, r, t=.30: beam(p, r, t, part='x', seed=seed, m=F, dens=.22, ends=False, col='#7a6046')
     for sx in (-1, 1):
@@ -117,15 +112,19 @@ def cable(a, b, sag, r=.07, hang=0, seed=1):
         for sx in (-1, 1): F.add(loft([p + v3(sx * w * .3, 0, 0), p + v3(sx * w, -l, 0)], .045, nu=4, nv=2), lambda c: rope(c, '#7d684c', .2), 'x', wrap=True, dens=.15)
         F.add(box(Place(p + v3(0, -l, 0), np.eye(3)), (w * 2.2, .20, 1.3), 5, 14), lambda c: planks(c, '#8a6b4a', .3, seed + j), 'x', wrap=True, dens=.3)
 cable((-12.5, 7.6, -24), (13.5, 9.4, -27), 3.0, .07, 4, 300); cable((-22, 6, -30), (-12.5, 7.6, -24), 1.2); cable((13.5, 9.4, -27), (23, 8, -32), 1.0); cable((-5.5, 5.6, -52), (9, 6.6, -58), 2.0, .09, 3, 310); cable((-20, 7, -60), (-5.5, 5.6, -52), 1.5, .09)
-for i in range(84): k = CL[i % 8]; a = q.uniform(0, PI); x, z = k[0] + np.cos(a) * k[3] * .5 * q.uniform(.3, 1), k[2] + np.sin(a) * k[3] * .45; y = k[1] + k[4] * .60; h = q.uniform(2.5, 5); F.add(loft([(x, y, z), (x, y + h, z)], [(0, h * .035), (1, .01)], nu=6, nv=4), lambda c: plain(c, '#4a3b2c', .9), 'x', wrap=True, dens=.12); [s.leaf((x, y + h * (.18 + j * .13), z), (h * .24 * (1.0 - j * .13), h * .07, h * .24 * (1.0 - j * .13)), 420, h * .034, ['#4d6142', '#64764a', '#3d5238'], i * 11 + j, 'needle', gap=.2, up=.7) for j in range(7)]
-for i in range(96): k = CL[i % 6]; a = q.uniform(.1, PI - .1); s.leaf((k[0] + np.cos(a) * k[3] * .86, k[1] + k[4] * q.uniform(.1, .5), k[2] + np.sin(a) * k[3] * .80), (q.uniform(1.0, 2.4), q.uniform(.6, 1.2), 1.4), 900, .13, [['#5f7340', '#7b8a4a', '#8d8140'], ['#4d6142', '#5d7446', '#6e7c3f'], ['#8d6a35', '#a3823f', '#6e6a36']][i % 3], 900 + i, gap=.4)
 SUN = unit(v3(-.30, .060, -1)).astype(np.float32)
 def sky(d):
     y = np.clip(d[..., 1:2], -.2, 1); m = np.clip(d @ SUN, 0, 1)[..., None]; an = np.arccos(np.clip(m, 0, 1)); low = np.array([1.05, .56, .30], np.float32); mid = np.array([.58, .50, .42], np.float32); top = np.array([.12, .235, .33], np.float32); t1 = ss(0, .22, y); t2 = ss(.12, .62, y); out = low * (1 - t1) + mid * t1; out = out * (1 - t2) + top * t2; out = out * (.72 + .55 * np.exp(-an * 2.2))
     c = clouds(d, 2.2, 6, warp=1.0); cov = ss(.50, .74, c)[..., None] * ss(.02, .12, y); edge = ss(.50, .60, c)[..., None] * (1 - ss(.60, .78, c)[..., None]); cl = np.array([.42, .33, .32], np.float32) + np.array([1.1, .55, .28], np.float32) * (edge * (.35 + 1.1 * np.exp(-an * 2.4)) + .25 * np.exp(-an * 3)); out = out * (1 - cov * .75) + cl * cov * .75; return (out * .85 + (np.exp(-an * 7) * .5) * np.array([1.0, .62, .34], np.float32)).astype(np.float32)
 s.sky = sky
 def haze(d):
-    w = np.exp(-2.6 * np.arccos(np.clip(d @ SUN, 0, 1)))[..., None]; return (np.array([.27, .335, .355], np.float32) * (1 - w) + np.array([1.02, .60, .36], np.float32) * w) * (1 - .25 * ss(.0, .5, d[..., 1]))[..., None]
-s.fog = (haze, 14, .0115)
+    w = np.exp(-3.0 * np.arccos(np.clip(d @ SUN, 0, 1)))[..., None]; return (np.array([.25, .345, .41], np.float32) * (1 - w) + np.array([1.08, .60, .33], np.float32) * w) * (1 - .25 * ss(.0, .5, d[..., 1]))[..., None]
+# walls of layered rock on both sides, pillars in the mist, pines on the ledges, one thread of falling water (art/lib/canyon.py)
+from lib.canyon import paint as canyon
+_cn = []; PILLARS = [(-16, -86, 7, 9), (15, -104, 8, 16), (-34, -128, 9, 24), (2, -150, 8, 12), (-58, -190, 11, 30), (-22, -205, 9, 20), (30, -62, 6, 4), (-44, -300, 12, 34)]
+def gorge(d):
+    if not _cn: _cn.append(canyon(s.back, unit(v3(-.74, .40, -.26)), haze, W=int(4800 * float(os.environ.get('Q', 1)) ** .5), air=420, pillars=PILLARS, falls=[(-.62, .0045, 14.0)], suncol=(1.18, .66, .34)))
+    c, a = _cn[0](d); return (sky(d) * (1 - a) + c * a * .92).astype(np.float32)
+s.sky = gorge; s.fog = (haze, 14, .0115)
 for x, y, z in ((-20, 26, -10), (26, 22, -14)): s.lamp((x, y, z), (.62, .74, .95), 5200, 4, far=True)
 if __name__ == '__main__': s.build(farsize=3072)

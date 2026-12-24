@@ -11,7 +11,7 @@ export class Post {
     this.final = mk(`uniform sampler2D t,b;uniform vec2 res,hitP;uniform float bloom,time,hit,vig,sat_,con,bars,flash,dark,grey;uniform vec3 lift,gain,flashC;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){ vec2 d=v-hitP; vec3 c;
- if(hit>.004){ c=vec3(0.); float w=0.; for(int i=0;i<6;i++){ float q=float(i)/5.; float s=1.-hit*.055*q; vec2 u=hitP+d*s; vec3 e=vec3(texture(t,hitP+d*(s+hit*.006)).r,texture(t,u).g,texture(t,hitP+d*(s-hit*.006)).b); float k=1.-q*.6; c+=e*k; w+=k; } c/=w; } else c=texture(t,v).rgb;
+ if(hit>.004){ c=vec3(0.); float w=0.; float far=smoothstep(.10,.55,length(d*vec2(res.x/res.y,1.))); for(int i=0;i<6;i++){ float q=float(i)/5.; float s=1.-hit*.050*q*far; vec2 u=hitP+d*s; vec3 e=vec3(texture(t,hitP+d*(s+hit*.006)).r,texture(t,u).g,texture(t,hitP+d*(s-hit*.006)).b); float k=1.-q*.6; c+=e*k; w+=k; } c/=w; } else c=texture(t,v).rgb;
  vec3 g=texture(b,v).rgb; c=1.-(1.-c)*(1.-clamp(g*bloom,0.,1.));
  float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,sat_); c=mix(c,c*c*(3.-2.*c),con); c=c*gain+lift*(1.-c); c=mix(c,vec3(l)*vec3(1.02,.99,.93),grey);
  vec2 q=(v-.5)*vec2(1.05,1.); float vg=1.-vig*smoothstep(.32,.86,length(q)); c*=vg; c=mix(c,flashC,flash); c*=1.-dark;
