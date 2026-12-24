@@ -79,9 +79,19 @@ Looked at: eleven whole figures in the light of stages they had not been judged 
 |---|---|---|---|---|
 | Rules | 6 | who was struck out of a hop by a skill, or let go by King Henry's wave before the edge, went on fighting up to 60 cm above the ground (about one fight in two or three) | whatever stops a hop, nobody stays up; the wave drops its victim when it breaks | 9 (none left in 200 fights) |
 | Falls | 7 | after a crumple or a wall hit the body flipped from face down to its back, the other way round, in three frames | they stay on the face and get up from there; the sag off the wall takes eleven frames | 9 |
-| Stage edges | 7 | bodies thrown at a wall lay with the head up to 49 cm in it; on the pond bank a boulder swallowed a foot | the wall stops head, trunk, hands and feet, a throw beside it moves both; weapons lean along it; the bank is a little narrower | 9 (9 frames of at most 11 cm in 105,000) |
+| Stage edges | 7 | bodies thrown at a wall lay with the head up to 49 cm in it; on the pond bank a boulder swallowed a foot | the wall stops head, trunk, hands and feet, a throw beside it moves both; weapons lean along it; the bank is a little narrower | 9 (heads: 6 frames of at most 9 cm in 71,000) |
 | Weapons on the ground | 7 | tridents and brushes up to a metre in the ground beside a lying owner | both ends stay on the floor | 9 |
 | Water at the Five Eaves | 7 | the moon's reflection was one broad flat patch and read as a grey wall behind the railing | single glints on dark water, both wave sizes moving | 9 |
 | Interface on phones | 8.5 | pad and buttons hid a fighter behind them | what stands in front of a fighter turns to glass | 9 |
 | Effects | 8.5 | dust puffs ended in a hard line at the floor | smoke thins out towards the ground | 9 |
+| Everything else in the list | 9 each | – | – | 9 each; sound, music, real phones, live page, real room service: no score, see round 1 |
+
+## Round 8 (version 22, judged again from nothing: finishers and wins at the walls, grips, cloth, random input)
+| What | Score before | Worst thing seen | What was done | Score after |
+|---|---|---|---|---|
+| Finisher camera | 7 | at a wall the camera of five finishers stood in or behind it: one or two shots showed only stone | no shot leaves the arena; the eye swings round its subject instead | 9 (all eleven finishers at a wall, 77 pictures on six stages) |
+| Grips | 8 | the second hand of King Henry, Calli and Emman hung up to 26 cm beside the shaft when the arm was too short | the hand slides along the shaft to where it can hold | 9 (a few frames of at most 6 cm) |
+| Cloth and hair | 8 | fringes, tassels and Bourbon's beard were pulled to two to five times their length by fast arms; cloaks went into the side walls | no strand ends a step longer than it was made; the walls stop cloth | 9 |
+| Rules under random buttons | 9 | – | 1.85 million steps with random input and bots: nothing stuck, nothing out of bounds | 9 |
+| Menus under random taps | 9 | – | 13 minutes of random taps, keys and turning the phone on six runs: no error, no dead end | 9 |
 | Everything else in the list | 9 each | – | – | 9 each; sound, music, real phones, live page, real room service: no score, see round 1 |

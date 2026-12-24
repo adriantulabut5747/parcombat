@@ -189,7 +189,7 @@ export class Rig {
     const tw = first === 'R' ? CH.two : CH.two2; let hold = null;
     if (s[tw] > 0) {
       const f = this.arm[first]; const wi = f.i[7]; const ax = Q.rot(R[f.i[3]], f.T);
-      hold = { w: s[tw], p: V.mad(P[wi], ax, s[tw + 1] + this.ran[first]), ax };
+      const at = s[tw + 1] + this.ran[first]; hold = { w: s[tw], p: V.mad(P[wi], ax, at), ax, at };
     }
     this.armSolve(second, s, frame, anchor, o, hold);
     for (const k of ['R', 'L']) this.legSolve(k, s, turn, air);
@@ -231,7 +231,7 @@ export class Rig {
     let gripW = null; // where the fist's middle must be
     if (hold) {
       const w = hold.w; wdir = V.unit(V.lerp(wdir, hold.ax, w));
-      gripW = hold.p;
+      gripW = hold.p; target = V.lerp(target, gripW, w); // the shoulder reaches for it too
     }
     const grab = k === 'R' ? o.grabR : o.grabL; const gw = s[k === 'R' ? CH.gr : CH.gl];
     if (grab && gw > 0) target = V.lerp(target, grab, gw);
@@ -260,7 +260,10 @@ export class Rig {
       const loose = Q.mul(fr, R[iff]);
       hq = wk >= 1 ? lead : wk <= 0 ? loose : Q.slerp(loose, lead, wk);
       const go = Q.rot(hq, V.mad(A.gripOff, A.T, 0));
-      if (gripW) wrist = V.lerp(target, V.sub(gripW, go), hold.w);
+      if (gripW) { // out of reach: the hand slides along the shaft to the nearest place it can hold, but never past the other hand
+        const c = V.sub(gripW, go), d = V.sub(c, sh), L = reach * 0.992, b = V.dot(d, hold.ax), e = V.dot(d, d) - L * L; let k2 = 0; if (e > 0) { const D = b * b - e; k2 = D > 0 ? -b + (b < 0 ? -sqrt(D) : sqrt(D)) : -b; const q2 = hold.at + k2; k2 = (hold.at > 0 ? max(q2, min(hold.at, 0.10)) : min(q2, max(hold.at, -0.10))) - hold.at; }
+        wrist = V.lerp(target, V.mad(c, hold.ax, k2), hold.w); hold.k = k2;
+      }
       else if (wk > 0 && slide) wrist = target;
       if (!gripW) { if (pass || !own) break; const pl = V.add(wrist, Q.rot(hq, V.mul(A.X, 0.055))), e = V.sub(this.clear(pl, 0.028, A.z), pl); if (V.len(e) < 0.002) break; wrist = V.add(wrist, e); } // the palm too stays outside
     }

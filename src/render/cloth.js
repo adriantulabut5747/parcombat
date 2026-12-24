@@ -13,6 +13,7 @@ export class Cloth {
       return { ...c, n, rest, len, par, loc: flat(rest.map((p) => V.sub(p, bp))), x: flat(rest), o: flat(rest), g: flat(rest), dir: rest.map((p, i) => (i < n - 1 ? V.unit(V.sub(rest[i + 1], p)) : null)), arm: par === I.wpnR || par === I.wpnL };
     });
     for (const c of this.ch) if (c.link != null) { const m = this.ch[c.link]; c.side = Float64Array.from(c.rest.map((p, i) => (m.rest[i] ? V.dist(p, m.rest[i]) : 0))); }
+    this.wall = 1e3; // how far out the side walls stand, in this fighter's own measure
     this.foe = null; // what hangs on a weapon feels the other's body: [x, y, z, r] in the world
     const lb = rig.legR ?? 1; const B = (a, b, r) => [I[a], I[b], r];
     this.caps = [B('hips', 'chest', 0.125), B('thighR', 'shinR', 0.112 * lb), B('thighL', 'shinL', 0.112 * lb), B('shinR', 'footR', 0.082 * lb), B('shinL', 'footL', 0.082 * lb), B('armR', 'foreR', 0.07), B('armL', 'foreL', 0.07)];
@@ -39,7 +40,7 @@ export class Cloth {
       if (this.first) { c.x.set(g); c.o.set(g); }
       else { const dx = g[0] - c.x[0], dy = g[1] - c.x[1], dz = g[2] - c.x[2]; if (dx * dx + dy * dy + dz * dz > 0.3025) for (let j = 0; j < g.length; j += 3) { c.x[j] += dx; c.x[j + 1] += dy; c.x[j + 2] += dz; c.o[j] += dx; c.o[j + 1] += dy; c.o[j + 2] += dz; } } // a jump across the stage: carry the cloth along, do not stretch it
     }
-    const steps = this.first ? 40 : 2, hh = 1 / 14400; const wx = wind[0], wy = wind[1], wz = wind[2]; const NQ = ch.length;
+    const W = this.wall, steps = this.first ? 40 : 2, hh = 1 / 14400; const wx = wind[0], wy = wind[1], wz = wind[2]; const NQ = ch.length;
     for (let s = 0; s < steps; s++) {
       const gust = 0.6 + 0.5 * sin(T * 1.7 + s * 0.02) + 0.35 * sin(T * 4.3), wv0 = gust;
       for (let q = 0; q < NQ; q++) {
@@ -72,10 +73,13 @@ export class Cloth {
             }
             const ex = X - hx, ey = Y - hy, ez = Z - hz, l2 = ex * ex + ey * ey + ez * ez; if (l2 < hr * hr && l2 > 1e-12) { const l = sqrt(l2), f = (hr - l) / l; X += ex * f; Y += ey * f; Z += ez * f; }
           }
+          if (X > W) X = W - (X - W) * 0.1; else if (X < -W) X = -W - (X + W) * 0.1;
           x[j] = X; x[j + 1] = Y; x[j + 2] = Z;
         }
       }
     }
+    // whatever pushed or tore at a strand: at the end of the step it is no longer than it was made
+    for (const c of ch) { const x = c.x, od = c.o, len = c.len; for (let i = 1, j = 3; i < c.n; i++, j += 3) { const dx = x[j] - x[j - 3], dy = x[j + 1] - x[j - 2], dz = x[j + 2] - x[j - 1], l = sqrt(dx * dx + dy * dy + dz * dz), L = len[i] * 1.08; if (l > L) { const f = L / l - 1; x[j] += dx * f; x[j + 1] += dy * f; x[j + 2] += dz * f; od[j] += dx * f; od[j + 1] += dy * f; od[j + 2] += dz * f; } } }
     this.first = false;
     // points -> bones, back in the fighter's own space
     for (const c of ch) {
