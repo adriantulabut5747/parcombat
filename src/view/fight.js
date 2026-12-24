@@ -17,8 +17,8 @@ export class FightView {
   sound(n, o) { this.snd(n, o ?? {}); }
 
   async load(chars, alts, stageId, onprog) {
-    this.dispose(); const p = [0, 0, 0, 0]; const up = (i) => (x) => { p[i] = x; onprog?.((p[0] + p[1] + p[2] * 1.4 + p[3] * 0.4) / 3.8); }; const tex = this.g.q.tex; loadFighter.base = BASE.url; loadFighter.v = BASE.v; Stage.v = BASE.v;
-    const st = new Stage(stageId, this.L, this.g); const [a, b] = await Promise.all([loadFighter(chars[0].art ?? chars[0].id, Math.min(2048, tex), up(0)), loadFighter(chars[1].art ?? chars[1].id, Math.min(2048, tex), up(1)), st.load(BASE.url, up(2), tex), this.fx.u.uAtlas.value ? 1 : this.fx.load(BASE.url).then(() => up(3)(1)), Props.load(BASE.url, tex)]);
+    this.dispose(); const p = [0, 0, 0, 0]; const up = (i) => (x) => { p[i] = x; onprog?.((p[0] + p[1] + p[2] * 1.4 + p[3] * 0.4) / 3.8); }; const tex = this.g.q.tex; loadFighter.base = BASE.url; loadFighter.v = BASE.v; Stage.v = BASE.v; Props.v = BASE.v;
+    const st = new Stage(stageId, this.L, this.g); const [a, b] = await Promise.all([loadFighter(chars[0].art ?? chars[0].id, Math.min(2048, tex), up(0)), loadFighter(chars[1].art ?? chars[1].id, Math.min(2048, tex), up(1)), st.load(BASE.url, up(2), tex), this.fx.u.uAtlas.value ? 1 : this.fx.load(BASE.url).then(() => up(3)(1)), Props.load(BASE.url, tex, chars)]);
     this.chars = chars; this.stage = st; const S = this.g.scene; S.add(st.root); this.V = [a, b].map((d, i) => new FighterView(d, this.L, { size: chars[i].size ?? 1, alt: alts[i] ?? 0 })); this.A = this.V.map((v, i) => new Actor(chars[i], v, i)); for (const v of this.V) S.add(v.mesh); for (const t of this.trails) S.add(t.mesh); S.add(this.fx.mesh); this.ropes = this.V.map((v, i) => { const r = chars[i].rope ?? {}; const q = new Rope(this.L, r.n ?? 16, r.r ?? 0.013, r.kind ?? 0, r.col); S.add(q.mesh); return q; });
     this.props = new Props(this, S); const G = st.def.grade ?? {}; const F = this.g.post.final.uniforms; F.bloom.value = G.bloom ?? 0.85; F.sat_.value = G.sat ?? 1.06; F.con.value = G.con ?? 0.22; F.lift.value.set(...(G.lift ?? [0, 0, 0])); F.gain.value.set(...(G.gain ?? [1, 1, 1])); this.sat = F.sat_.value; for (const v of this.V) v.u.uWet.value = (st.def.wet ?? 0) * 0.45; this.ready = true; this.warm();
   }
@@ -40,7 +40,7 @@ export class FightView {
     const order = S.p[0].act === A.THROW || S.p[0].act === A.CINE ? [1, 0] : [0, 1]; const poses = [];
     for (const i of order) {
       const f = S.p[i], o = S.p[1 - i]; const a = this.A[i], v = V[i]; const p = a.update(f, o, sim, live ? frac * live : 0, live ? dt * live : 0); poses[i] = p;
-      const vis = !(f.hid > 0) || (S.ph !== PH.FIGHT && S.ph !== PH.KO); v.mesh.visible = vis; const g = {}; if (f.act === A.THROW || f.act === A.CINE) { const m = this.chars[i].moves[f.mv]; const h = m.hold ?? {}; const T = V[1 - i]; g.grabL = v.toLocal(T.world(...(h.L ?? ['chest', [0.12, 0.06, 0.06]]))); g.grabR = v.toLocal(T.world(...(h.R ?? ['armL', [0, -0.08, 0]]))); }
+      const hr = f.act === A.CINE ? this.chars[i].moves[f.mv].cine.hide : null; const vis = !(f.hid > 0 && f.act === A.ATK) && !(hr && hr.some((h) => f.t >= h[0] && f.t < h[1])); v.mesh.visible = vis; const g = {}; if (f.act === A.THROW || f.act === A.CINE) { const m = this.chars[i].moves[f.mv]; const h = m.hold ?? {}; const T = V[1 - i]; g.grabL = v.toLocal(T.world(...(h.L ?? ['chest', [0.12, 0.06, 0.06]]))); g.grabR = v.toLocal(T.world(...(h.R ?? ['armL', [0, -0.08, 0]]))); }
       v.wind[0] = 0.5 * stage.shared.uWind.value * v.side; v.update(p, bd, g, 0); if (this.chars[i].live) this.chars[i].live(this, i, f, p, bd);
       this.flash[i] = Math.max(0, this.flash[i] - (S.freeze > 0 ? 0.06 : 0.09) * dt); const u = v.u; u.uHit.value = this.flash[i]; u.uFury.value = lerp(u.uFury.value, f.fury && f.hp > 0 && S.ph === PH.FIGHT ? 1 : 0, 0.05 * dt); u.uInk.value = lerp(u.uInk.value, f.ink > 0 ? 1 : 0, 0.06 * dt);
       if (f.fury && f.hp > 0 && S.ph === PH.FIGHT && Math.random() < 0.35 * dt) fx.add({ c: C.SPARK, x: f.x + (Math.random() - 0.5) * 0.6, y: f.y + 0.2 + Math.random() * 1.2, z: f.z + (Math.random() - 0.3) * 0.4, vy: 0.012 + Math.random() * 0.012, d: 0.01, s: 0.014, st: 0.9, col: this.chars[i].glow ?? [1, 0.62, 0.2], glow: 1, l: 36 });
@@ -100,4 +100,4 @@ export class FightView {
     r.setRenderTarget(g.post.main); r.clear(true, true, false); r.render(g.scene, g.cam); g.post.run(null); this.calls = r.info.render.calls; this.tris = r.info.render.triangles;
   }
 }
-const sim_len = (s) => s.env.introLen || 190;
+const sim_len = (s) => s.env.introLen || 230;

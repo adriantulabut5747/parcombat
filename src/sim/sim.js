@@ -114,7 +114,7 @@ export class Sim {
 
   phase() {
     const s = this.S; const { env } = this; s.pt++;
-    if (s.ph === PH.INTRO) { const sk = s.p[0].inp & ~s.p[0].pinp & 0x7f0 || s.p[1].inp & ~s.p[1].pinp & 0x7f0; const n = env.introLen || 190; if (s.pt >= n || (sk && s.pt > 20 && !env.net)) { s.ph = PH.READY; s.pt = 0; for (const f of s.p) this.set(f, A.IDLE); } else for (const f of s.p) f.t++; return; }
+    if (s.ph === PH.INTRO) { const sk = s.p[0].inp & ~s.p[0].pinp & 0x7f0 || s.p[1].inp & ~s.p[1].pinp & 0x7f0; const n = env.introLen || 230; if (s.pt >= n || (sk && s.pt > 20 && !env.net)) { s.ph = PH.READY; s.pt = 0; for (const f of s.p) this.set(f, A.IDLE); } else for (const f of s.p) f.t++; return; }
     if (s.ph === PH.READY) { if (s.pt === 1) this.emit('ready', { n: s.round, last: s.last }); if (s.pt >= (env.readyLen || 80)) { s.ph = PH.FIGHT; s.pt = 0; this.emit('fight'); } return; }
     if (s.ph === PH.FIGHT) { if (!env.train) { s.time--; if (s.time % 60 === 0 && s.time <= 600 && s.time > 0) this.emit('tick', { n: s.time / 60 }); } return; }
     if (s.ph === PH.KO) {

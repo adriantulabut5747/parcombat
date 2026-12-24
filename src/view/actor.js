@@ -26,7 +26,7 @@ export class Actor {
     const { F } = this; const An = F.A; const t = f.t + frac; const c = this.clock;
     const R = (k, tr, tt, bl = 6, feet = 'lock') => ({ k, tr, t: tt, bl, feet });
     switch (f.act) {
-      case A.INTRO: return R('intro', An.intro, t, 0);
+      case A.INTRO: return R('intro', An.intro, Math.max(0, t - (this.i ? (sim.env.introLen || 230) / 2 : 0)), 0);
       case A.WIN: return R('win', An.win, t, 14); case A.LOSE: return R('lose', An.lose, t, 14);
       case A.IDLE: if (f.net > 0) return R('net', An.net, c, 5, 'step'); return R('idle', An.idle, c * (f.fury ? 1.5 : 1), 10, 'step');
       case A.WALKF: return R('wf', f.net > 0 ? An.net : An.walkF, f.net > 0 ? c : this.walk, 9, 'walk'); case A.WALKB: return R('wb', An.walkB, this.walk, 9, 'walk');
