@@ -41,7 +41,7 @@ export class FightView {
     r.setRenderTarget(null); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; }
     for (const t of this.trails) t.mesh.visible = true;
   }
-  dispose() { if (!this.stage) return; const S = this.g.scene; S.remove(this.stage.root, this.fx.mesh); for (const v of this.V) { S.remove(v.mesh); v.dispose(); } for (const t of this.trails) { S.remove(t.mesh); t.clear(); } for (const r of this.ropes) S.remove(r.mesh); this.props.dispose(); this.stage.dispose(); this.stage = null; this.fx.p.length = 0; this.ready = false; }
+  dispose() { if (!this.stage) return; const S = this.g.scene; S.remove(this.stage.root, this.fx.mesh); for (const v of this.V) { S.remove(v.mesh); v.dispose(); } for (const t of this.trails) { S.remove(t.mesh); t.clear(); } for (const r of this.ropes) { S.remove(r.mesh); r.mesh.geometry.dispose(); } this.props.dispose(); this.stage.dispose(); this.stage = null; this.fx.p.length = 0; this.ready = false; }
   attach(sim) { this.sim = sim; this.low = 0; this.aside = 0; for (const a of this.A) a.reset(); this.cam.reset(); this.fx.p.length = 0; for (const t of this.trails) t.clear(); this.catch_ = null; this.dim = 0; this.bars = 0; this.shot = null; this.hits = 0; }
 
   // ends of the blade (or limb) in the world

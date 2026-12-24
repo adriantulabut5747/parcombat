@@ -105,3 +105,13 @@ Looked at: eleven whole figures in the light of stages they had not been judged 
 | Big words | 7 | "Time" and "KO" lay over the winner's face in the close-up; gold letters were weak against the golden palace | the word leaves when the picture cuts to a face; a soft dark band behind every word | 9 |
 | Finishers on the pond bank | 9 | – | all eleven looked at, 77 pictures | 9 |
 | Everything else in the list | 9 each | – | – | 9 each; sound, music, real phones, live page, real room service: no score, see round 1 |
+
+## Round 10 (version 24, judged again from nothing: whole stills, every move, all screens, long evenings, balance)
+| What | Score before | Worst thing seen | What was done | Score after |
+|---|---|---|---|---|
+| Smoothness | 8.5 | two small pieces of picture memory stayed behind after every fight | handed back; 24 fights in a row and 16 rematches: memory flat, a step as quick at the end as at the start | 9 |
+| Moves | 9 | – | all moves of all eleven at the blow and nine frames on, about 720 pictures: nothing wrong | 9 |
+| Stages, light, textures | 9 | – | six whole stills out of real fights at full size | 9 |
+| Screens | 9 | – | phone 740 by 342 and computer 1280 by 720 | 9 |
+| Balance | 9 | – | 26,400 matches: every fighter wins 47 to 52 %, pairs 32 to 68 % | 9 |
+| Everything else in the list | 9 each | – | – | 9 each; sound, music, real phones, live page, real room service: no score, see round 1 |
