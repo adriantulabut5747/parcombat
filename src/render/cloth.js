@@ -10,6 +10,7 @@ export class Cloth {
       rig.dyn[c.b[0]] = 1;
       return { ...c, n, rest, len, x: rest.map((p) => p.slice()), o: rest.map((p) => p.slice()), par: rig.parent[c.b[0]], tgt: rest.map((p) => p.slice()), dir: rest.map((p, i) => (i < n - 1 ? V.unit(V.sub(rest[i + 1], p)) : null)), dead: false };
     });
+    for (const c of this.ch) { const p = c.par; c.arm = p === rig.ix.wpnR || p === rig.ix.wpnL; } this.foe = null; // what hangs on a weapon feels the other's body: [x, y, z, r] in the world
     for (const c of this.ch) if (c.link != null) { const m = this.ch[c.link]; c.side = c.rest.map((p, i) => (m.rest[i] ? V.dist(p, m.rest[i]) : 0)); }
     const I = rig.ix; const B = (a, b, r, e = 0) => ({ a: I[a], b: I[b], r, e });
     const lb = rig.legR ?? 1;
@@ -29,7 +30,7 @@ export class Cloth {
     const yq = Q.axis(0, 1, 0, yaw); const o = [px / size, py / size, pz / size]; const W = (p) => V.add(Q.rot(yq, p), o); const D = (v) => Q.rot(yq, v);
     const caps = this.caps.map((c) => ({ a: W(P[c.a]), b: W(P[c.b]), r: c.r })); const I = rig.ix;
     const hd = W(V.add(P[I.head], Q.rot(R[I.head], this.headOff)));
-    const steps = this.first ? 40 : 2; const h = 1 / 60 / 2;
+    const foe = this.foe; const steps = this.first ? 40 : 2; const h = 1 / 60 / 2;
     for (const c of ch) { const rp = P[c.par], rr = R[c.par], bp = rig.bind[c.par]; for (let i = 0; i < c.n; i++) c.tgt[i] = W(V.add(rp, Q.rot(rr, V.sub(c.rest[i], bp)))); if (this.first) for (let i = 0; i < c.n; i++) { c.x[i] = c.tgt[i].slice(); c.o[i] = c.tgt[i].slice(); } }
     // a jump across the stage: carry the cloth along, do not stretch it
     if (!this.first) for (const c of ch) { const d = V.sub(c.tgt[0], c.x[0]); if (V.len(d) > 0.55) for (let i = 0; i < c.n; i++) { c.x[i] = V.add(c.x[i], d); c.o[i] = V.add(c.o[i], d); } }
@@ -55,6 +56,7 @@ export class Cloth {
         }
         for (let i = 1; i < c.n; i++) {
           const p = x[i]; if (p[1] < ground / size + c.rad) { p[1] = ground / size + c.rad; const o1 = od[i]; o1[0] += (p[0] - o1[0]) * 0.4; o1[2] += (p[2] - o1[2]) * 0.4; }
+          if (foe && c.arm) for (const f of foe) { const e = [p[0] - f[0], p[1] - f[1], p[2] - f[2]], l = V.len(e), r = f[3] + c.rad; if (l < r) { const b = (1 - l / r) * r; e[1] += b * 0.55; e[2] += b * 0.75; const m = V.len(e) || 1e-6, g = Math.min(r / m, 6); p[0] = f[0] + e[0] * g; p[1] = f[1] + e[1] * g; p[2] = f[2] + e[2] * g; const o1 = od[i]; for (let k = 0; k < 3; k++) o1[k] += (p[k] - o1[k]) * 0.8; } }
           if (c.nohit) continue;
           for (const cp of caps) {
             const ab = V.sub(cp.b, cp.a); const t = clamp(V.dot(V.sub(p, cp.a), ab) / (V.dot(ab, ab) || 1), 0, 1); const e = [p[0] - cp.a[0] - ab[0] * t, p[1] - cp.a[1] - ab[1] * t, p[2] - cp.a[2] - ab[2] * t];

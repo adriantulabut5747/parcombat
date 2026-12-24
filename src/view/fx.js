@@ -90,10 +90,14 @@ export class Rope {
     this.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: RVS, fragmentShader: RFS, uniforms: { ...light, kind: { value: kind }, col: { value: new THREE.Color(...col) } }, side: THREE.DoubleSide }); this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.visible = false;
   }
   // slack 1 = just as long as the gap
-  set(a, b, slack, dt, grav = 0.006) {
+  set(a, b, slack, dt, wall = false, grav = 0.006) {
     const { n, p, o } = this; if (this.first) { for (let i = 0; i < n; i++) { const s = i / (n - 1); p[i] = a.map((v, k) => v + (b[k] - v) * s); o[i] = p[i].slice(); } this.first = false; }
     const D = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); const L = (D * slack) / (n - 1); const st = dt > 0 ? 2 : 0;
     for (let s = 0; s < st; s++) { for (let i = 1; i < n - 1; i++) { const q = p[i], v = [0, 1, 2].map((k) => (q[k] - o[i][k]) * 0.92); o[i] = q; p[i] = [q[0] + v[0], Math.max(0.015, q[1] + v[1] - grav * 0.5), q[2] + v[2]]; } p[0] = a.slice(); p[n - 1] = b.slice(); for (let it = 0; it < 5; it++) for (let i = 0; i < n - 1; i++) { const A = p[i], B = p[i + 1]; const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]]; const l = Math.hypot(...d) || 1e-6; const f = (l - L) / l; const wa = i === 0 ? 0 : i === n - 2 ? 1 : 0.5; for (let k = 0; k < 3; k++) { A[k] += d[k] * f * wa; B[k] -= d[k] * f * (1 - wa); } } }
+    if (wall) { // the end has struck: nothing flies on past it
+      const over = (q) => (q[0] - b[0]) * wall[0] + (q[1] - b[1]) * wall[1] + (q[2] - b[2]) * wall[2]; let far = !this.was; for (let i = 1; i < n - 1; i++) if (over(p[i]) > 0.10) far = true;
+      for (let i = 1; i < n - 1; i++) { const s = i / (n - 1); if (far) { const sag = Math.sin(s * 3.1416) * 0.05 * D; p[i] = [a[0] + (b[0] - a[0]) * s, Math.max(0.015, a[1] + (b[1] - a[1]) * s - sag), a[2] + (b[2] - a[2]) * s]; o[i] = p[i].slice(); } else { const e = over(p[i]) + 0.005; if (e > 0) { for (let k = 0; k < 3; k++) { p[i][k] -= wall[k] * e; o[i][k] = p[i][k]; } } } }
+    } this.was = !!wall;
     p[0] = a.slice(); p[n - 1] = b.slice(); this.build();
   }
   build() {
