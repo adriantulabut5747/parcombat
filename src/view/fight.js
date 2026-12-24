@@ -41,7 +41,7 @@ export class FightView {
     for (const i of order) {
       const f = S.p[i], o = S.p[1 - i]; const a = this.A[i], v = V[i]; const p = a.update(f, o, sim, live ? frac * live : 0, live ? dt * live : 0); poses[i] = p;
       const hr = f.act === A.CINE ? this.chars[i].moves[f.mv].cine.hide : null; const vis = !(f.hid > 0 && f.act === A.ATK) && !(hr && hr.some((h) => f.t >= h[0] && f.t < h[1])); v.mesh.visible = vis; const g = {}; if (f.act === A.THROW || f.act === A.CINE) { const m = this.chars[i].moves[f.mv]; const h = m.hold ?? {}; const T = V[1 - i]; g.grabL = v.toLocal(T.world(...(h.L ?? ['chest', [0.12, 0.06, 0.06]]))); g.grabR = v.toLocal(T.world(...(h.R ?? ['armL', [0, -0.08, 0]]))); }
-      v.wind[0] = 0.5 * stage.shared.uWind.value * v.side; v.update(p, bd, g, 0); if (this.chars[i].live) this.chars[i].live(this, i, f, p, bd);
+      v.wind[0] = 0.5 * stage.shared.uWind.value * v.side; v.update(p, bd, g); if (this.chars[i].live) this.chars[i].live(this, i, f, p, bd);
       this.flash[i] = Math.max(0, this.flash[i] - (S.freeze > 0 ? 0.06 : 0.09) * dt); const u = v.u; u.uHit.value = this.flash[i]; u.uFury.value = lerp(u.uFury.value, f.fury && f.hp > 0 && S.ph === PH.FIGHT ? 1 : 0, 0.05 * dt); u.uInk.value = lerp(u.uInk.value, f.ink > 0 ? 1 : 0, 0.06 * dt);
       if (f.fury && f.hp > 0 && S.ph === PH.FIGHT && Math.random() < 0.35 * dt) fx.add({ c: C.SPARK, x: f.x + (Math.random() - 0.5) * 0.6, y: f.y + 0.2 + Math.random() * 1.2, z: f.z + (Math.random() - 0.3) * 0.4, vy: 0.012 + Math.random() * 0.012, d: 0.01, s: 0.014, st: 0.9, col: this.chars[i].glow ?? [1, 0.62, 0.2], glow: 1, l: 36 });
       // blade or limb in flight
@@ -63,7 +63,7 @@ export class FightView {
     if (this.force) { shot = this.force; bars = this.force.bars ?? 0.1; this.bars = Math.max(this.bars, bars * 0.99); }
     else if (S.ph === PH.INTRO) { const n = sim_len(this.sim) / 2; const i = S.pt < n ? 0 : 1; const t = (S.pt - i * n) / n; const e = 1 - (1 - t) * (1 - t); bars = 0.09; const h = this.chars[i].hgt ?? 1; shot = t < 0.42 ? { ...face(i, 'i' + i, 3.5 - e * 0.45, 0.42 + e * 0.35, 0.80 * h + e * 0.06, 0.95 - e * 0.25, 30) } : { ...face(i, 'j' + i, 3.35 - e * 0.45, 1.0 * h + 0.1, 1.06 * h, 0.55 + e * 0.35, 27) }; shot = this.head(i, shot); }
     else if (S.p.some((f) => f.act === A.CINE)) { const i = a.act === A.CINE ? 0 : 1; const f = S.p[i]; const m = this.chars[i].moves[f.mv]; bars = 0.10; dim = 0.62; if (m.cine.cam) { shot = { id: 'c' + i, ...this.cam.keyed(m.cine.cam, f.t, [f.e0, f.e1], f.side) }; if (!shot.free) shot = this.head(i, shot); } }
-    else if (S.ph === PH.BREAK && this.gate) { const g = this.gate; const f = S.p[g.who]; const k = clamp(S.pt / 40, 0, 1); bars = 0.08; if (f.y < -0.72 && !g.wet) { g.wet = 1; for (let q = 0; q < 46; q++) { const a = Math.random() * 6.28, v = Math.random(); this.fx.add({ c: C.DROP, x: f.x + Math.cos(a) * 0.35, y: -1.1, z: f.z + Math.sin(a) * 0.3, vx: Math.cos(a) * 0.03 * v, vy: 0.05 + 0.10 * Math.random(), vz: Math.sin(a) * 0.03 * v, g: 0.006, s: 0.03 + Math.random() * 0.06, st: 1.5, col: [0.65, 0.78, 0.86], a: 0.85, l: 40 }); } this.sound('splash', { x: f.x, v: 1 }); } shot = { id: 'gate', eye: [g.x + g.dir * (1.5 + k * 0.5), 0.95 - k * 0.10, 4.2 - k * 0.3], at: [f.x * 0.75 + g.x * 0.25, 0.75 + (f.y + 0.3) * 0.45, 0], fov: 34 }; }
+    else if (S.ph === PH.BREAK && this.gate) { const g = this.gate; const f = S.p[g.who]; const k = clamp(S.pt / 40, 0, 1); bars = 0.08; if (f.y < -0.92 && !g.wet) { g.wet = 1; this.fx.plunge(f.x + g.dir * 0.22, -1.08, f.z + 0.1); this.sound('splash', { x: f.x, v: 1 }); } shot = { id: 'gate', eye: [g.x + g.dir * (1.5 + k * 0.5), 1.05 + k * 0.10, 4.4 - k * 0.2], at: [f.x * 0.75 + g.x * 0.25, 0.70 + Math.min(0, f.y) * 0.85, 0], fov: 34 }; }
     else if (S.p.some((f) => f.act === A.THROW)) { tight = 0.80; }
     else if (S.ph === PH.KO || S.ph === PH.OVER || S.ph === PH.MATCH) { const w = S.p.findIndex((f) => f.act === A.WIN); if (w >= 0) { const f = S.p[w]; const t = clamp(f.t / 170, 0, 1); const e = 1 - (1 - t) ** 3; const h = this.chars[w].hgt ?? 1; shot = this.head(w, face(w, 'w', 3.5 - e * 0.95, 0.72 + e * 0.35, 0.86 * h + e * 0.14, 1.25 - e * 0.30, 28)); bars = S.p[w].wins >= this.sim.env.rounds ? 0.07 : 0.0; } else if (S.slowN > 1 || S.pt < 26) tight = 0.72; else tight = 0.9; }
     else if (a.act === A.IDLE && a.fin && a.t < 5) tight = 1;
@@ -99,6 +99,7 @@ export class FightView {
   }
 
   render() {
+    for (const v of this.V) v.thin(this.g.q.few);
     const { g, stage, V } = this; const r = g.r; const L = this.L; r.info.reset(); const S = this.sim.S; const vis = V.filter((v) => v.mesh.visible); const mx = (S.p[0].x + S.p[1].x) / 2, mz = (S.p[0].z + S.p[1].z) / 2; const span = clamp(1.5 + Math.abs(S.p[0].x - S.p[1].x) * 0.5, 1.9, 5);
     g.shadow.render(r, [...vis.map((v) => ({ mesh: v.mesh, mat: v.dmat })), ...this.props.casters()], mx, 0.8, mz, span);
     const wet = stage.def.wet > 0 && g.q.refl > 0; stage.shared.uReflOn.value = wet ? 1 : 0;

@@ -223,17 +223,18 @@ def straw(c, col='#8a7347', rows=0.017, reeds=0.0055, seed=7):
     return M(c, base, h, 0.78 - 0.1 * reed, 0, 0, 0.2)
 
 
-def hair(c, col, hi=None, strand=0.004, seed=8, rough=0.42, clump=0.03, flow=0.0):
+def hair(c, col, hi=None, strand=0.004, seed=8, rough=0.50, clump=0.03, flow=0.0):
     """Hair combed down the chart: clumps, strands, a soft ring of shine painted in."""
     x = c.x + fbm(np.stack([c.x * 3, c.y * 2, c.x * 0], -1), 1.5, 2, seed) * 0.02 + flow * c.y
     q1 = np.stack([x / clump, c.y * 1.2, c.x * 0], -1); q2 = np.stack([x / strand, c.y * 3, c.x * 0], -1)
     cl = fbm(q1, 1, 2, seed + 1); st = fbm(q2, 1, 2, seed + 2)
-    k = 0.86 + cl * 0.34 + st * 0.24
+    fine = fbm(np.stack([x / strand * 2.7, c.y * 5, c.x * 0], -1), 1, 2, seed + 3); part = ss(.10, .0, np.abs(cl + st * .35))     # deep partings between the clumps
+    k = 0.90 + cl * 0.30 + st * 0.30 + fine * .16 - part * .30
     col = np.asarray(col)
     base = shade(col, k)
     if hi is not None:
         base = mix(base, hi, ss(0.15, 0.8, cl + st * 0.7) * 0.5)
-    return M(c, base, cl * 0.0035 + st * 0.0008, np.clip(rough - st * 0.1, 0.2, 1), 0, 0, 0.3)
+    return M(c, base, cl * 0.0035 + st * 0.0014 + fine * .0005 - part * .0012, np.clip(rough + .08 - st * 0.14 + part * .2, 0.3, 1), 0, 0, 0.3)
 
 
 def fur(c, col, tip=None, length=0.03, seed=9, clump=0.022):

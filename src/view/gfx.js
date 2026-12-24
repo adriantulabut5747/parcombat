@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { makeLight, Shadow } from '../render/lights.js';
 import { Post } from '../render/post.js';
 export const TIERS = [
-  { n: 'low', px: 0.62e6, msaa: 0, refl: 0, shadow: 512, tex: 1024, parts: 0.4, rain: 0.35, bloom: 1 },
+  { n: 'low', px: 0.62e6, msaa: 0, refl: 0, shadow: 512, tex: 1024, few: 1, parts: 0.4, rain: 0.35, bloom: 1 },
   { n: 'mid', px: 1.0e6, msaa: 2, refl: 0.33, shadow: 1024, tex: 2048, parts: 0.7, rain: 0.6, bloom: 1 },
   { n: 'high', px: 1.9e6, msaa: 4, refl: 0.5, shadow: 1536, tex: 4096, parts: 1, rain: 1, bloom: 1, reflSet: 1 },
   { n: 'best', px: 3.6e6, msaa: 4, refl: 0.6, shadow: 2048, tex: 4096, parts: 1.2, rain: 1, bloom: 1, reflSet: 1 },

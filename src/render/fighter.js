@@ -58,6 +58,7 @@ export class FighterView {
     this.dmat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FIGHTER_VS, fragmentShader: DEPTH_FS, uniforms: { ...this.u, uRefY: { value: 1 } }, side: THREE.DoubleSide, colorWrite: false });
     this.x = 0; this.y = 0; this.z = 0; this.yaw = 0; this.side = 1; this.wind = [0.6, 0, 0.1];
   }
+  thin(few) { const h = this.data.head; this.data.g.setDrawRange(0, few && h.few ? h.few * 3 : Infinity); } // weak phones leave out loose strands and tufts
 
   place(x, y, z, yaw, side) {
     if (side !== this.side) this.cloth.reset(); this.x = x; this.y = y; this.z = z; this.yaw = yaw; this.side = side; const s = this.size; const c = Math.cos(yaw), q = Math.sin(yaw);
@@ -65,7 +66,7 @@ export class FighterView {
     this.mesh.matrix.set(c * s * side, 0, q * s * side, x, 0, s, 0, y, -q * s, 0, c * s, z, 0, 0, 0, 1); this.mesh.matrixWorldNeedsUpdate = true; this.u.uMir.value = side;
   }
 
-  update(pose, dt = 1, o = {}, ground = 0) {
+  update(pose, dt = 1, o = {}, ground = this.y < -0.15 ? -50 : 0) { // over the edge there is no floor to lie on
     const { rig } = this; rig.solve(pose, o); if (o.after) o.after(rig);
     if (dt > 0 || this.cloth.first) this.cloth.step(this.x * this.side, this.y, this.z, this.yaw, [this.wind[0] * this.side, this.wind[1], this.wind[2]], dt, ground);
     this.upload();

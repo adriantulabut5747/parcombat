@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 from numba import njit, prange
 from .patch import Patch, unit
-from .paint import M
+from .paint import M, mix, shade, rgb, ss
 from .noise import fbm
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -121,6 +121,31 @@ class Model:
         s.patches.append(p)
         return p
 
+    def fluff(s, base, n, L, w, col, tip, lift=.45, spread=.5, seed=1, where=None, flow=1, dens=1.0, droop=.25, slots=8, bone=None, back=.55):
+        """Real tufts standing out of a painted pelt: small bent leaves, all sharing one little painting.
+        They grow along the chart of `base` (flow: +1 down it, -1 up it); where(P, N, U, V) -> 0..1 thins them."""
+        r = np.random.default_rng(seed); A = np.linalg.norm(np.cross(np.diff(base.P, axis=1)[:-1], np.diff(base.P, axis=0)[:, :-1]), axis=-1); pr = A.ravel() / A.sum()
+        k = r.choice(len(pr), n * 6, p=pr); y, x = np.divmod(k, base.nu); fx, fy = r.random(len(k)), r.random(len(k))
+        def at(Q): return (Q[y, x] * (1 - fx)[:, None] + Q[y, x + 1] * fx[:, None]) * (1 - fy)[:, None] + (Q[y + 1, x] * (1 - fx)[:, None] + Q[y + 1, x + 1] * fx[:, None]) * fy[:, None]
+        P, N, D = at(base.P), unit(at(base.N)), at(np.gradient(base.P, axis=0)) * flow; U, V = (x + fx) / base.nu, (y + fy) / base.nv; ok = np.ones(len(P), bool)
+        if base.side is not None: ok &= np.asarray(base.side)[x] > .5; ok &= np.asarray(base.side)[x + 1] > .5
+        if where is not None: ok &= r.random(len(P)) < where(P, N, U, V)
+        pick = []; gap = (w * .55) ** 2     # spread out: none grows out of another
+        for i in np.flatnonzero(ok):
+            if len(pick) >= n: break
+            if not pick or ((P[pick] - P[i]) ** 2).sum(1).min() > gap: pick.append(i)
+        P, N, D, U, V = P[pick], N[pick], D[pick], U[pick], V[pick]; n = len(P); D = unit(D - N * (D * N).sum(-1, keepdims=True)); S = unit(np.cross(N, D)); a = r.normal(0, spread, n)[:, None]; D, S = D * np.cos(a) + S * np.sin(a), S * np.cos(a) - D * np.sin(a)
+        l = (L * r.uniform(.65, 1.25, n))[:, None]; ww = (w * r.uniform(.7, 1.2, n))[:, None] * .5; li = (lift * r.uniform(.6, 1.5, n))[:, None]; dn = np.array([0, -1.0, 0])
+        q0, q1, q2 = P - N * .004 - D * l * .12, P + D * l * .45 + N * l * li * .52, P + D * l + N * l * li * .62 + dn * l * droop; b = np.empty((3, n * 3, 3)); nn = np.empty_like(b)
+        for j, (q, e, h) in enumerate(((q0, 1.0, .30), (q1, .82, .42), (q2, .06, 0))):
+            for i, z in enumerate((-1, 0, 1)): b[j, i::3] = q + S * ww * e * z + N * ww * h * (z == 0); nn[j, i::3] = unit(N + S * z * .55 + D * (j - 1) * .28)
+        b2 = b; pn = lambda c: (lambda t, sd: M(c, mix(shade(rgb(col), back + .50 * c.v + .20 * np.sin(sd * 9.1) + .22 * fbm(np.stack([c.u * slots * 9, c.v * 1.5, c.u * 0], -1), 1, 2, seed)), rgb(tip), ss(.45, 1.15, c.v + .18 * np.sin(sd * 5.3)) * .55), t * .0012, .88, 0, 0, .5))(fbm(np.stack([c.u * slots * 14, c.v * 2, c.u * 0], -1), 1, 2, seed + 3), np.floor(c.u * slots))
+        if bone is not None or not callable(base.bone): wt = bone or base.bone
+        else:
+            W = base.bone(P[None], U[None], V[None]); wt = {k_: np.repeat(np.broadcast_to(v_, (1, n))[0], 3)[None] for k_, v_ in W.items()}; W3 = wt; wt = lambda P_, U_, V_: W3
+        p = Patch(b2, pn, wt, out=N.mean(0) + 1e-6, dens=dens, name=(base.name or 'fur') + '_t', size=(w * slots, L)); p.N = nn; p.flip = np.sum(np.cross(b[0, 2::3] - b[0, 0::3], b[2, 1::3] - b[0, 1::3]) * N) < 0; p.cut = 3
+        sl = r.integers(0, slots, n); p.uvx = np.stack([np.broadcast_to(((np.repeat(sl, 3) + np.tile([.04, .5, .96], n)) / slots)[None], (3, n * 3)), np.broadcast_to(np.array([.02, .5, .98])[:, None], (3, n * 3))], -1); s.patches.append(p); return p
+
     # weights ------------------------------------------------------
     def along(s, names, blend=0.09, tip=None):
         """Smooth weights along a run of bones (their positions are the joints)."""
@@ -208,8 +233,9 @@ class Model:
                 wt = np.pad(wt, ((0, 0), (0, k))); bi = np.pad(bi, ((0, 0), (0, k)))
             wt = wt / (wt.sum(1, keepdims=True) + 1e-9)
             V.append(p.P.reshape(-1, 3)); N.append(p.N.reshape(-1, 3)); W.append(wt); B.append(bi)
-            UVp.append(np.stack([U, Vv], -1).reshape(-1, 2))
+            UVp.append(np.stack([U, Vv], -1).reshape(-1, 2) if getattr(p, 'uvx', None) is None else p.uvx.reshape(-1, 2))
             a = (np.arange(nv - 1)[:, None] * nu + np.arange(nu - 1)[None]).ravel() + off
+            if getattr(p, 'cut', None): a = a[(np.arange(len(a)) % (nu - 1)) % p.cut != p.cut - 1]      # many small pieces in one sheet
             q = np.stack([a, a + 1, a + nu, a + 1, a + nu + 1, a + nu], 1).reshape(-1, 3)
             if p.flip:
                 q = q[:, ::-1]
@@ -222,7 +248,7 @@ class Model:
             s.ranges.append((off, nv * nu))
             off += nv * nu
         s.V, s.N, s.W, s.B, s.UVp = map(np.concatenate, (V, N, W, B, UVp))
-        s.I = np.concatenate(I)
+        x = [p.name.endswith(('_t', '_s')) for p in s.patches]; s.lo = sum(len(i) for i, q in zip(I, x) if not q); s.I = np.concatenate([i for i, q in zip(I, x) if not q] + [i for i, q in zip(I, x) if q])      # tufts and loose strands last: weak phones leave them out
         s.Vpatch = np.concatenate([np.full(r[1], i) for i, r in enumerate(s.ranges)])
 
     def pack(s, size, pad=3):
@@ -339,7 +365,7 @@ class Model:
         b8 = s.B.astype(np.uint8)
         idx = s.I.astype(np.uint32 if len(s.V) > 65535 else np.uint16)
         arrs = [('pos', pos), ('nor', nor), ('tan', tan), ('uv', uv), ('w', w8), ('b', b8), ('i', idx)]
-        head = dict(name=s.name, n=len(s.V), t=len(s.I), lo=[float(x) for x in lo], ext=ext, bones=s.bones, chains=s.chains, meta=s.meta, arr=[])
+        head = dict(name=s.name, n=len(s.V), t=len(s.I), few=s.lo, lo=[float(x) for x in lo], ext=ext, bones=s.bones, chains=s.chains, meta=s.meta, arr=[])
         blob = b''
         for n_, a in arrs:
             while len(blob) % 4: blob += b'\0'

@@ -23,6 +23,8 @@ export class Show {
   }
   camera(cam) { const g = this.g, n = this.now ?? this.cam; const t = this.t / 60; cam.fov = n.fov * (g.aspect < 1.5 ? 1.5 / g.aspect : 1); cam.aspect = g.aspect; cam.position.set(n.eye[0] + Math.sin(t * 0.4) * 0.05, n.eye[1] + Math.sin(t * 0.55) * 0.02, n.eye[2]); cam.up.set(0, 1, 0); cam.lookAt(...n.at); if (this.shift) { cam.setViewOffset(1000, 1000 / g.aspect, -this.shift * 1000, 0, 1000, 1000 / g.aspect); } else cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.L.uEye.value.copy(cam.position); }
   render(o = {}) {
+    for (const s of this.s) s?.v?.thin(this.g.q.few);
+   
     const { g } = this; const r = g.r, L = this.L; r.info.reset(); this.camera(g.cam); this.wall.material.uniforms.asp.value = g.aspect; const V = this.s.filter(Boolean); const mx = V.length ? V.reduce((s, q) => s + q.f.x, 0) / V.length : 0; g.shadow.render(r, V.map((s) => ({ mesh: s.v.mesh, mat: s.v.dmat })), mx, 0.8, 0, V.length > 1 ? 2.8 : 1.7); this.spot.x = mx;
     if (g.q.refl > 0 && !o.alpha) { r.setRenderTarget(g.reflRT); r.clear(true, true, false); L.uCov.value = 1; L.uRefY.value = -1; const y = L.uEye.value.y; L.uEye.value.y = -y; for (const s of V) { s.v.mesh.material = s.v.rmat; r.render(s.v.mesh, g.cam); s.v.mesh.material = s.v.mat; } L.uCov.value = 0; L.uRefY.value = 1; L.uEye.value.y = y; } else if (!o.alpha) { r.setRenderTarget(g.reflRT); r.clear(true, true, false); }
     if (o.alpha) { r.setRenderTarget(o.alpha); r.clear(true, true, false); L.uCov.value = 1; for (const s of V) r.render(s.v.mesh, g.cam); L.uCov.value = 0; r.setRenderTarget(null); return; }

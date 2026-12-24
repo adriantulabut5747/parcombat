@@ -52,6 +52,11 @@ export class Bot {
     // it is their turn: keep the guard up instead of pressing on
     if (this.after >= 2) { this.after = 0; if (this.chance(0.25 + 0.75 * L.guard)) { this.respect = 10 + this.r() * 18; this.respLow = this.chance(0.10 + 0.12 * L.adapt); } }
     if (this.respect > 0) { this.respect--; if (dist < 2.3 && !(o.act === A.ATK && o.t > 26)) return this.respLow && this.respect < 9 ? B.D | bk : bk; this.respect = 0; }
+    // somebody runs at me: guard, or meet them with a long poke, as people do
+    if ((seen.act === A.RUN || (seen.act === A.DASH && seen.t > 5)) && dist < 3.3 && dist > 0.7) {
+      const id = this.n - D - seen.t; if (Math.abs((this.rush ?? -99) - id) > 3) { this.rush = id; const q = this.r(); const know = L.guard * 0.9;
+        if (q < know * 0.36 && dist > 1.5) { const r = [['fF'], ['bF'], ['dF']].filter(([m]) => M[m] && M[m].i0 <= 18 && (M[m].hits[0]?.far ?? 1.2) + 0.75 > dist); if (r.length) { this.go(r[Math.floor(this.r() * r.length)]); return this.p.step(S, me); } }
+        if (q < know) this.respect = Math.max(this.respect, 16 + this.r() * 12); } }
     // they missed
     if (seen.act === A.ATK && o.act === A.ATK && seen.mv === o.mv && o.conn === 0) { const m = this.G.moves[o.mv]; const lh = m.hits.at(-1); const now = seen.t + D; const left = m.tot - now; if (lh && now > lh.i + lh.a && left > 11 && this.missed !== this.n - now) { this.missed = this.n - now; if (this.chance(L.whiff)) { const r = this.answer(left - 2, dist, false, f, 1); if (r) { this.go(r); return this.p.step(S, me); } } } }
     if (o.act === A.DOWN || o.act === A.GETUP) return this.okizeme(S, f, o, dist, fw, bk, me);

@@ -2,7 +2,7 @@
 import { fighter, pose, part, mv, ks } from './kit.js';
 const st = pose(null, part('p0,-.03,0 b-28,0,0 c-6,-4,0 h6,8,0 rh.45,-.03,.26 re-.4,-.8,1 rw.16,1,.03 lh.10,-.34,-.30 le-.8,-.2,-.9 lk0 rf-.16,.15,-50,0,0 lf.18,-.14,2,0,0 g1,.9 *calm'));
 export default fighter({ slow: {fH: 2, fF: 2, H: 2, rF: 3, dF: 1},
-  id: 'henry', name: 'King Henry', title: 'Under the Falls', hp: 196, walkF: 0.025, walkB: 0.021, run: 0.055, dash: { len: 19, dist: 0.98 }, bdash: { len: 23, dist: 0.86 }, step: { len: 24, dist: 0.82 }, cd: 13, hipOff: 0.71, st, glow: [0.45, 0.85, 1], spark: [1, 0.86, 0.45], hgt: 1.16, wide: 1.12,
+  id: 'henry', name: 'King Henry', title: 'Under the Falls', hp: 196, walkF: 0.027, walkB: 0.023, run: 0.055, dash: { len: 19, dist: 0.98 }, bdash: { len: 23, dist: 0.86 }, step: { len: 24, dist: 0.82 }, cd: 13, hipOff: 0.71, st, glow: [0.45, 0.85, 1], spark: [1, 0.86, 0.45], hgt: 1.16, wide: 1.0,
   style: { weight: 1.35, loose: 0.8, walk: 0.7, stride: 0.95, look: -6 },
   crouch: part('p-.02,-.36,0 b-30,16,0 c-6,10,0 h6,-8,0 rh.32,.04,.32 rw.20,.95,.06 lh.10,-.34,-.30 rf-.22,.18,-52,0,32 lf.24,-.15,2,0,0'),
   guard: part('p-.05,-.08,0 b-12,-2,0 c-2,-4,0 rh.34,-.04,.14 re-.1,-.8,1 rw.08,.90,-.42 two1,-.36 h4,8,0 *calm'),
@@ -24,7 +24,7 @@ LH|Rise, Then|19/4/29 M d17 -15 +0 LA vy.150 @wpnR|9 io p0,-.36,0 b-44,18,0 c-22
 fF|Point of Order|15/3/23 M d12 -7 +5 @wpnR >F:fF2@24 >H:fFH@24|8 o2 c-22,-4,0 b-44,0,0 rh-.12,.02,.38 rw.98,.0,.1|15 i3 r.32 lf.58,-.15,2 rf.0,.18,-50,0,26 b-8,12,0 c20,6,0 rh.50,.04,.04 rw1,.0,.0 p.10,-.16,0 *fierce|19 l
 fF2|Objection|14/3/25 H d13 -8 +7 H2 @handL rad.15|6 o2 c22,0,0 lh-.02,.24,-.48 le-.3,.3,-1 g1,0|14 i2 r.20 lf.44,-.14,2 b-50,6,0 c-28,2,0 lh.54,.26,.04 le-.1,.4,-1 *shout|18 o2 lh.36,.18,.30
 fFH|Shoulders of State|18/4/26 M d18 -10 +6 KB vx.09 @armL,chest rad.26|8 o2 b-40,2,0 c-10,2,0 p-.06,-.10,0 lh.16,-.20,-.10 le.3,-.6,-1|18 i2 r.48 lf.72,-.15,-2 rf.24,.18,-56,0,38 p.16,-.20,0 b-68,18,0 c-14,8,0 lh.18,-.18,.10 *shout|24 l
-fH|Judgement|25/4/29 M d26 -7 +3 DN sl pow4 arm10-22 @wpnR|13 o2 p-.10,.0,0 b-36,-10,0 c-10,-22,0 rh.02,.52,.28 re-.3,.5,1 rw-.6,.8,0 two1,-.34 r.10 lf.46,-.14,2,.26,-6 *focus|25 i3 r.46 lf.80,-.15,2 rf.08,.18,-50,0,40 p.12,-.30,0 b-6,34,0 c8,34,0 rh.42,-.06,.08 rw.92,-.05,0 *shout|33 l rh.40,-.22,.06 rw.92,-.30,0|44 l two0
+fH|Judgement|25/4/27 M d26 -7 +3 DN tk sl pow4 arm10-22 @wpnR|13 o2 p-.10,.0,0 b-36,-10,0 c-10,-22,0 rh.02,.52,.28 re-.3,.5,1 rw-.6,.8,0 two1,-.34 r.10 lf.46,-.14,2,.26,-6 *focus|25 i3 r.46 lf.80,-.15,2 rf.08,.18,-50,0,40 p.12,-.30,0 b-6,34,0 c8,34,0 rh.42,-.06,.08 rw.92,-.05,0 *shout|33 l rh.40,-.22,.06 rw.92,-.30,0|44 l two0
 fL|Clear the Hall|22/5/27 L d14 -16 -1 L2 @wpnR|10 io turn-90 p0,-.30,0 b-30,12,0 c-10,12,0 lf.14,.06,-88 rf-.08,-.06,-140 rh.10,-.10,.44 rw.0,-.05,1|22 i2 turn-346 r.24 lf.48,-.15,-356 rf-.04,.18,-410 p.03,-.36,0 b-20,24,0 c12,20,0 rh.42,-.30,.12 rw.95,-.28,.10 *fierce|28 l turn-370 rh.36,-.28,-.08|39 io turn-360
 bF|Enough|14/3/21 H d10 -2 +6 H2 @wpnR,handR dull rad.12|6 o2 p-.06,-.06,0 c-18,-2,0 rh.12,.10,.40 rw.1,.9,.4|14 i2 r.16 lf.40,-.14,2 b-14,4,0 c16,0,0 rh.46,.12,.12 rw.35,.90,-.30 *calm|18 l
 bH|Hold the Court|20/4/27 M d15 -13 +10 +24 ST tk push.0 @wpnRb,handR dull|9 o2 p-.06,-.04,0 b-34,-4,0 c-10,-10,0 rh.22,.42,.26 rw.05,1,.0 two1,.24 *focus|20 i3 r.22 lf.46,-.15,2 p.06,-.22,0 b-14,18,0 c8,16,0 rh.44,-.02,.10 rw-.45,.90,.0 *shout|26 l|36 l two0

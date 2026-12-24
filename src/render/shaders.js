@@ -64,6 +64,7 @@ void main(){
   float wet=uWet*(.55+.45*sat(n0.y+.35));
   if(uWet>0.){ float run=vnoise(vec2(atan(vL.z,vL.x)*26.,vL.y*7.+uTime*1.7))*vnoise(vec2(vL.z*60.,vL.y*22.+uTime*2.6)); wet*=.72+.5*smoothstep(.25,.6,run); alb*=mix(1.,.66,wet*(1.-metal)*(1.-skin*.7)); rough=mix(rough,.24,wet*.72); N=normalize(mix(N,n0,wet*.25)); }
   alb*=mix(1.,.62,uDark);
+  vec3 qx=dFdx(N),qy=dFdy(N); float vr=min(dot(qx,qx)+dot(qy,qy),2.); rough=pow(rough*rough*rough*rough+min(vr*.35,.30),.25); // finer than a pixel: soften, do not sparkle
   vec3 F0=mix(vec3(.04),alb,metal); vec3 dif=alb*(1.-metal); float a=max(.045,rough*rough);
   float sh=shadowAt(vP,n0); vec3 L=uKeyDir; float nl=dot(N,L); float cloth=smoothstep(.15,.35,skin)*(1.-smoothstep(.6,.9,skin)); float sk=smoothstep(.7,.95,skin);
   float w=mix(.12,.34,sk); float dl=sat((nl+w)/((1.+w)*(1.+w))); vec3 shc=mix(vec3(sh),vec3(mix(.16,1.,sh),mix(.04,1.,sh),mix(.02,1.,sh)),sk*.22);
@@ -75,15 +76,16 @@ void main(){
   float fr=pow(1.-nv,5.); vec3 Fe=F0+(max(vec3(1.-rough),F0)-F0)*fr; float so=sat(ao*1.4-.2+nv*.2); c+=env*Fe*so;
   c+=cloth*alb*(amb+uKeyCol*.12*sh)*pow(1.-nv,2.5)*1.2*ao; // soft light in the nap of cloth
   // two rims: cut the shape out of the dark
-  float rf=pow(1.-nv,mix(3.2,2.2,cloth)); vec3 rim=uRimCol*sat(dot(N,uRimDir)*.75+.25)+uRim2Col*sat(dot(N,uRim2Dir)*.75+.25);
+  float rf=pow(1.-nv,mix(3.2,2.2,cloth))/(1.+vr*.9); vec3 rim=uRimCol*sat(dot(N,uRimDir)*.75+.25)+uRim2Col*sat(dot(N,uRim2Dir)*.75+.25);
   c+=rim*rf*(.35+.65*ao)*(alb*.75+.22+metal*alb*1.2)*(1.+wet*.8);
   for(int i=0;i<3;i++){ vec3 d=uPL[i].xyz-vP; float q=dot(d,d); if(uPL[i].w<=0.) continue; float at=sat(1.-q/(uPL[i].w*uPL[i].w)); at*=at/(q*.7+.35); vec3 l=normalize(d); float k=sat(dot(N,l)*.8+.2); vec3 h=normalize(l+V); c+=uPC[i]*at*(dif*k+F0*ggx(sat(dot(N,h)),max(a,.03))*.25*sat(dot(N,l))); }
   c+=uFlash*uFlashCol*(dif*(sat(dot(N,uFlashDir))*1.2+.12)+F0*pow(sat(dot(N,normalize(uFlashDir+V))),40.)*3.);
   c+=alb*glow*3.2;
   float edge=pow(1.-nv,2.);
   if(uFury>0.){ float fl=vnoise(vec2(atan(vL.z,vL.x)*4.,vL.y*5.-uTime*3.2))*.6+vnoise(vec2(vL.x*14.,vL.y*13.-uTime*6.))*.4; c+=vec3(1.,.42,.10)*uFury*(edge*edge*.95*smoothstep(.30,.85,fl)); }
-  c=mix(c,uHitCol*(.10+dot(c,vec3(.4))+1.9*edge),uHit);
-  if(uInk>0.){ float fl=vnoise(vP.xy*9.+vec2(0.,-uTime*2.)); c=mix(c,vec3(.006,.007,.012)+vec3(.10,.13,.22)*pow(edge,1.6)*(.6+fl),uInk); }
+  c=c*(1.+.45*uHit)+uHitCol*(1.7*edge*edge+.035)*uHit; // struck: their own colours, lit hard along the outline
+  if(uInk>0.){ float fl=vnoise(vP.xy*9.+vec2(0.,-uTime*2.)); float an=atan(vL.z,vL.x); float dr=vnoise(vec2(an*5.+vL.x*9.,vL.y*2.6-uTime*.5)); float up=uInk>1.5?1.:smoothstep(.05,-.03,vL.y-uInk*(.34+.44*dr*dr)); // up the legs in runs; 2 = the whole of her, a shadow
+    c=mix(c,vec3(.006,.007,.012)+vec3(.10,.13,.22)*pow(edge,1.6)*(.6+fl)+uKeyCol*.05*pow(sat(dot(N,H)),60.),up*min(uInk,1.)); }
   float d=length(uEye-vP); c=fogged(c,vP,d*.55);
   outC=finish(c,sat(glow*.8+uHit*.25)+uFury*edge*edge*.08);
 }`;

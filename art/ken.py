@@ -83,7 +83,7 @@ for k in 'RL':
     A = b.arm[k]; X = b.hand[k]['X']; Y = b.hand[k]['Y']; at = lambda t: A[0] + (A[1] - A[0]) * t if t < 1 else A[1] + (A[2] - A[1]) * (t - 1)
     for j, (t0, t1, bn) in enumerate(((.12, .95, 'arm'), (1.05, 1.46, 'fore'))):
         n = 12 if j == 0 else 7; q = [at(t) + v3(-.066, -.02, 0) for t in np.linspace(t0, t1, 5)]; fringe(m, q, lambda p: v3(-1, 0, 0), .085, n, f'fa{k}{j}', bn + k, grp=4)
-    b.sleeve(k, wolf(84), 1.44, 1.88, [(1.44, .066), (1.62, .080), (1.88, .062)], nu=18, nv=7, name='cuff')
+    b.sleeve(k, wolf(84), 1.44, 1.88, [(1.44, .066), (1.62, .080), (1.88, .062)], nu=18, nv=7, name='cuff'); m.fluff(m.patches[-1], 90, .040, .013, '#7d6a52', '#d8cbb0', .45, .35, 85 + (k == 'L'), droop=.05)
     b.glove(k, lambda c: stitches(leather(c, rgb('#6e4a28'), .008, .65, 85), c, np.abs(c.x - c.w * .5) - .02, c.y, '#d8b878'), lambda c: leather(c, rgb('#6e4a28'), .008, .65, 86), fat=1.08)
 # --- legs: canvas, leather chaps, boots with spurs of bone
 def tro(c): k = cloth(c, rgb('#4b4238'), .0054, 'canvas', wear=.5, seed=90, fold=.003, folddir=(3, 8)); k.h += creases(c, .004, .60, .08, 28, 91); return grime(k, c, .4, seed=92)

@@ -20,7 +20,7 @@ b.head(face, dens=1.45)
 b.nose(lambda c: skin(c, '#e6ac88', seed=4), r=.026, el=-.17, out=.006)
 b.eyes(az=.40, el=.00, tall=.038, wide=.0185, brow=lambda c: hair(c, rgb('#3a2415'), seed=2), browup=.062, browlen=.080, browr=.0125, browtilt=-.10)
 b.neck(lambda c: skin(c, SKIN, seed=6), r=.062)
-br = lambda s, l=.030: (lambda c: fur(c, rgb(BEAR), rgb(TIP), l, s))
+br = lambda s, l=.030: (lambda c: fur(c, rgb(BEAR), rgb(TIP), l * 1.9, s, .015))
 # --- the bear: skull over his brow, muzzle and teeth over that, cheeks hanging at the sides
 def hoodfn(U, V):
     a = (U - .5) * TAU * .94; top = np.cos(a); rim = 1.02 - .26 * np.clip(top, 0, 1) + .34 * np.clip(-top, 0, 1); ph = lerp(rim, 3.05, V ** .95); rr = b.R * (1.14 + .06 * np.sin(V * PI) + .05 * (1 - V) ** 4)
@@ -29,11 +29,11 @@ def hoodfn(U, V):
 P, pu, sd = panel(hoodfn, 46, 20, .018)
 def hoodp(c):
     k = br(11)(c); k.over(leather(c, rgb('#5a4030'), .008, .5, 12), 1 - c.side); k.tint(np.array([.6, .5, .45], np.float32), ss(.10, .0, c.v) * .5); return k
-m.add(P, hoodp, 'head', wrap=True, pu=pu, side=sd, dens=.95, name='hood')
+hood = m.add(P, hoodp, 'head', wrap=True, pu=pu, side=sd, dens=.95, name='hood'); m.fluff(hood, 760, .078, .019, BEAR, TIP, .26, .26, 71, where=lambda P, N, U, V: ss(.02, .10, V))
 hx = hc + v3(b.R * .74, b.R * .90, 0)
 def skull(P, D):
     P = P.copy(); x, y, z = D[..., 0], D[..., 1], D[..., 2]; P[..., 1] += .030 * np.exp(-((x - .30) / .30) ** 2) * (y > 0); P[..., 1] *= np.where(y < 0, .45, 1.0); P[..., 1] += .012 * np.exp(-((np.abs(z) - .45) / .2) ** 2 - ((x - .55) / .25) ** 2); return P
-m.add(ball(hc + v3(.060, b.R * .80, 0), (.215, .128, .196), 30, 20, skull), br(13, .026), 'head', wrap=True, dens=1.0, name='skull')
+m.add(ball(hc + v3(.060, b.R * .80, 0), (.215, .128, .196), 30, 20, skull), br(13, .026), 'head', wrap=True, dens=1.0, name='skull'); m.fluff(m.patches[-1], 230, .055, .015, BEAR, TIP, .26, .25, 72, where=lambda P, N, U, V: (N[:, 1] > -.1) * (P[:, 0] < hc[0] + .20))
 mz = hc + v3(.262, b.R * .82, 0)
 def muz(P, D):
     P = P.copy(); P[..., 1] *= np.where(D[..., 1] < 0, .55, 1.0); P[..., 1] += .010 * np.clip(-D[..., 0], 0, 1); P[..., 2] *= 1 - .22 * np.clip(D[..., 0], 0, 1) ** 2; return P
@@ -58,8 +58,8 @@ def capefn(U, V):
     x = np.cos(a) * (r0 + .085 * sp + .06 * V + w) - .030; z = np.sin(a) * (.165 + .130 * sp + .020 * V + w); return np.stack([x, y + .03 * np.sin(U * 31) * sst(.8, 1, V), z], -1)
 w = m.cloth('cape', 'chest', capefn, 6, 4, stiff=.14, damp=.08, rad=.034, wind=.6); P, pu, sd = panel(capefn, 34, 18, .024)
 def cape(c):
-    k = fur(c, rgb(BEAR), rgb(TIP), .040, 25, .028); k.tint(np.array([.62, .52, .46], np.float32), np.exp(-((c.pu - .5) / .10) ** 2) * .6); k.over(leather(c, rgb('#8d6c4a'), .009, .6, 26), c.side); return grime(k, c, .3, up=1 - c.v * .8, seed=27)
-m.add(P, cape, w, wrap=True, pu=pu, side=sd, dens=.82, name='cape')
+    k = fur(c, rgb(BEAR), rgb(TIP), .070, 25, .018); k.tint(np.array([.62, .52, .46], np.float32), np.exp(-((c.pu - .5) / .10) ** 2) * .6); k.over(leather(c, rgb('#8d6c4a'), .009, .6, 26), c.side); return grime(k, c, .3, up=1 - c.v * .8, seed=27)
+m.fluff(m.add(P, cape, w, wrap=True, pu=pu, side=sd, dens=.82, name='cape'), 520, .090, .022, BEAR, TIP, .26, .25, 73)
 for z in (-1, 1):       # forepaws knotted on his chest
     p0 = v3(.085, 1.185, z * .150); q = [p0 + v3(-.06, .02, z * .05), p0, p0 + v3(.045, -.055, -z * .050), p0 + v3(.050, -.125, -z * .085)]; m.add(loft(q, [(0, .050), (.4, .040), (.8, .036), (1, .034)], [(0, .028), (1, .026)], nu=12, nv=12, up=(0, .3, 1), capb=.024), br(28, .022), 'chest', wrap=True, dens=1.0, name='paw')
     for j in range(4): o = q[-1] + v3(.018, -.012 + .002 * j, (j - 1.5) * .015); m.add(loft([o, o + v3(.016, -.016, 0), o + v3(.010, -.042, 0)], [(0, .0062), (.5, .0050), (1, .0006)], nu=7, nv=6), lambda c: M(c, shade(rgb('#2b211b'), 1 + c.v), 0, .28, 0, 0, .4), 'chest', wrap=True, dens=.7, name='claw')
